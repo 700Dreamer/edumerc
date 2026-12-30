@@ -43,6 +43,9 @@ PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
+# Tests supply their own stand-in for the language model.
+SEARCH_BY_MEANING = False
+
 # Tasks run inline in tests.
 Q_CLUSTER = {**Q_CLUSTER, 'sync': True}  # noqa: F405
 

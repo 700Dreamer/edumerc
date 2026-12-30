@@ -54,6 +54,14 @@ def schedules():
             'edushop.engagement.send_cart_reminders',
             {'schedule_type': Schedule.HOURLY},
         ),
+        'search_read_changes': (
+            'search.index.read_changes',
+            {'schedule_type': Schedule.MINUTES, 'minutes': 5},
+        ),
+        'search_rebuild': (
+            'search.index.rebuild',
+            {'schedule_type': Schedule.DAILY, 'next_run': next_local(3, 0)},
+        ),
         'mail_retry_failed': (
             'notifications.mailer.retry_failed',
             {'schedule_type': Schedule.MINUTES, 'minutes': 30},

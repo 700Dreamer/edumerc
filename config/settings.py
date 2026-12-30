@@ -90,6 +90,7 @@ INSTALLED_APPS = [
     'educoach',
     'notifications',
     'educlubs',
+    'search',
     'graphene_django',
     'django_q',
 ]
@@ -365,5 +366,10 @@ SHOP_LOW_STOCK_AT = config('SHOP_LOW_STOCK_AT', default=5, cast=int)
 SHOP_CHASE_UNPAID_AFTER_MINUTES = config('SHOP_CHASE_UNPAID_AFTER_MINUTES', default=60, cast=int)
 CLUB_RENEW_WINDOW_DAYS = config('CLUB_RENEW_WINDOW_DAYS', default=14, cast=int)
 
+
+# Search by meaning runs a small language model on this server (about 350 MB of memory in each
+# process that uses it). Turn it off to match words only.
+SEARCH_BY_MEANING = config('SEARCH_BY_MEANING', default=True, cast=bool)
+SEARCH_MODEL_DIR = config('SEARCH_MODEL_DIR', default=str(BASE_DIR / '.search_model'))
 
 # load_dotenv() is now at the top

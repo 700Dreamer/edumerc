@@ -33,6 +33,7 @@ urlpatterns = [
     path('api/v1/quest/', include('eduquest.urls')),
     path('api/v1/coach/', include('educoach.urls')),
     path('api/v1/clubs/', include('educlubs.urls')),
+    path('api/v1/search/', include('search.urls')),
     path('graphql/', csrf_exempt(GraphQLView.as_view(graphiql=True))),
 ]
 
