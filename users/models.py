@@ -23,6 +23,12 @@ class Profile(models.Model):
     bio = models.TextField(max_length=500, blank=True)
     avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
     preferences = models.JSONField(default=dict, blank=True)
+    marketing_opt_in = models.BooleanField(default=False, help_text="Agreed to receive promotional emails.")
+    marketing_opt_in_at = models.DateTimeField(null=True, blank=True, help_text='When the choice was last made.')
+    email_suppressed_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Set when the address bounces or the user complains; no email is sent while set.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

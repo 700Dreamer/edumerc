@@ -2,12 +2,12 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.conf import settings
-import uuid
 
 from .models import Material, MaterialOrder
 from .serializers import MaterialSerializer, MaterialOrderSerializer
-from payments.models import Transaction
-from payments.pesapal_service import PesaPalService
+from payments.models import InsufficientFunds
+from payments.serializers import PaymentStatusSerializer
+from payments.services import pay_with_wallet, settle_before_retry, start_payment
 
 class MaterialViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Material.objects.all()
@@ -59,41 +59,60 @@ class MaterialOrderViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
             
-        # 2. Check if a valid transaction already exists to prevent duplicate requests
-        if order.transaction and order.transaction.status == 'PENDING' and order.transaction.order_tracking_id:
-             return Response(
-                 {"error": "A pending payment already exists for this order."},
-                 status=status.HTTP_400_BAD_REQUEST
-             )
+        # 2. An earlier payment attempt may have gone through after all
+        if settle_before_retry(order.transaction):
+            return Response({"error": "This order has already been paid."}, status=status.HTTP_400_BAD_REQUEST)
         
-        # 3. Create a local Transaction
-        merchant_ref = f"EQ-PMT-{uuid.uuid4().hex[:8].upper()}"
-        transaction = Transaction.objects.create(
+        # 3. Create the transaction, link it, and open a PesaPal payment page
+        def link(txn):
+            order.transaction = txn
+            order.save(update_fields=['transaction'])
+
+        transaction, result = start_payment(
             user=request.user,
             amount=order.estimated_amount,
             description=f"Payment for EduQuest Order {order.reference}",
-            merchant_reference=merchant_ref,
-            status='PENDING'
+            transaction_type='QUEST',
+            ref_prefix='EQ-PMT',
+            link=link,
         )
-        
-        # Link the transaction to the order
-        order.transaction = transaction
-        order.save(update_fields=['transaction'])
-        
-        # 4. Get PesaPal Service and Submit
-        pesapal = PesaPalService()
-        callback_url = getattr(settings, 'PESAPAL_CALLBACK_URL', 'http://localhost:5173/payment-success')
-        order_res = pesapal.submit_order(transaction, callback_url)
-        
-        if order_res and 'redirect_url' in order_res:
-            transaction.order_tracking_id = order_res['order_tracking_id']
-            transaction.save(update_fields=['order_tracking_id'])
-            
+
+        if result:
             return Response({
-                "redirect_url": order_res['redirect_url'],
-                "merchant_reference": merchant_ref,
-                "order_tracking_id": order_res['order_tracking_id'],
+                "redirect_url": result.redirect_url,
+                "merchant_reference": transaction.merchant_reference,
+                "order_tracking_id": result.order_tracking_id,
                 "order_id": order.id
             })
-            
+
         return Response({"error": "Failed to initiate payment with PesaPal"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    @action(detail=True, methods=['post'], url_path='pay-with-wallet')
+    def pay_with_wallet(self, request, pk=None):
+        order = self.get_object()
+        if order.status != 'APPROVED':
+            return Response({"error": "Order must be APPROVED before payment can be initiated."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if order.estimated_amount <= 0:
+            return Response({"error": "Invalid estimated amount. Cannot proceed with payment."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if settle_before_retry(order.transaction):
+            return Response({"error": "This order has already been paid."}, status=status.HTTP_400_BAD_REQUEST)
+
+        def link(txn):
+            order.transaction = txn
+            order.save(update_fields=['transaction'])
+
+        try:
+            txn = pay_with_wallet(
+                user=request.user,
+                amount=order.estimated_amount,
+                description=f"Payment for EduQuest Order {order.reference}",
+                transaction_type='QUEST',
+                ref_prefix='EQ-WAL',
+                link=link,
+            )
+        except InsufficientFunds:
+            return Response({"error": "INSUFFICIENT_BALANCE", "detail": "Your wallet balance is too low for this order."},
+                            status=status.HTTP_402_PAYMENT_REQUIRED)
+        return Response(PaymentStatusSerializer(txn).data)

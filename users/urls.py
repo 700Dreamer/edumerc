@@ -2,7 +2,7 @@ from django.urls import path
 from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
-from .views import RegisterView, ProfileMeView, ProfileUpdateView, GoogleLoginView
+from .views import GoogleLoginView, MarketingUnsubscribeView, ProfileMeView, ProfileUpdateView, RegisterView
 from .email_auth_views import EmailTokenObtainPairView
 
 urlpatterns = [
@@ -12,4 +12,5 @@ urlpatterns = [
     path('register/', RegisterView.as_view(), name='register'),
     path('profile/me/', ProfileMeView.as_view(), name='profile_me'),
     path('profile/update/', ProfileUpdateView.as_view(), name='profile_update'),
+    path('unsubscribe/', MarketingUnsubscribeView.as_view(), name='marketing_unsubscribe'),
 ]

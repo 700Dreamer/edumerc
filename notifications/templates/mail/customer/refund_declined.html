@@ -1,0 +1,12 @@
+{% extends "mail/base.html" %}
+{% block title %}About your refund request{% endblock %}
+{% block preheader %}We couldn't approve the refund for order {{ code }}. Here is why.{% endblock %}
+{% block eyebrow %}Refund request{% endblock %}
+{% block heading %}We couldn't approve this refund{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">We have looked carefully at your refund request for order <strong style="color:#22272a;">{{ code }}</strong> and we're sorry to say we can't approve it.</p>
+{% include "mail/_staff_note.html" with staff_note=decline_reason note_title="The reason" %}
+{% include "mail/_items.html" %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">If you have more information, such as photos of a damaged item, or you think we have got this wrong, reply to this email. A member of the team will look at it again.</p>
+{% include "mail/_button.html" with variant="outline" %}
+{% endblock %}

@@ -126,6 +126,11 @@ def check_club_subscribed(club, info):
         Q(expires_at__gt=timezone.now()) | Q(expires_at__isnull=True)
     ).exists()
 
+def club_membership(club, info):
+    from .serializers import membership_info
+    return membership_info(club, user=get_authenticated_user(info.context))
+
+
 class ClubType(DjangoObjectType):
     curriculum = GenericScalar()
     role_models = graphene.List(RoleModelType)
@@ -135,6 +140,8 @@ class ClubType(DjangoObjectType):
     is_subscribed = graphene.Boolean()
     price = graphene.Float()
     subscription_duration_days = graphene.Int()
+    membership_expires_at = graphene.DateTime()
+    can_renew = graphene.Boolean()
 
     class Meta:
         model = Club
@@ -142,6 +149,14 @@ class ClubType(DjangoObjectType):
 
     def resolve_is_subscribed(self, info):
         return check_club_subscribed(self, info)
+
+    def resolve_membership_expires_at(self, info):
+        membership = club_membership(self, info)
+        return membership['expires_at'] if membership else None
+
+    def resolve_can_renew(self, info):
+        membership = club_membership(self, info)
+        return bool(membership and membership['can_renew'])
 
     def resolve_price(self, info):
         return self.price

@@ -1,0 +1,115 @@
+{% comment %}
+The shell every email renders inside.
+
+Built for mail clients rather than browsers: tables for layout, inline styles,
+a 600px column, no flexbox or grid. Clients that ignore web fonts fall back to
+Helvetica/Arial, so every font stack names them.
+
+Context: brand (from notifications.brand), internal (staff email), eyebrow,
+plus the blocks below.
+{% endcomment %}<!DOCTYPE html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>{% block title %}{{ brand.name }}{% endblock %}</title>
+<!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  body { margin: 0; padding: 0; width: 100% !important; }
+  img { border: 0; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
+  table { border-collapse: collapse !important; }
+  a { color: #157f7d; }
+  .em-shell { width: 600px; }
+  @media only screen and (max-width: 620px) {
+    .em-shell { width: 100% !important; }
+    .em-pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .em-h1 { font-size: 22px !important; }
+    .em-stack { display: block !important; width: 100% !important; text-align: left !important; padding-left: 0 !important; }
+    .em-hide-sm { display: none !important; }
+  }
+</style>
+</head>
+<body style="margin:0; padding:0; background-color:#eef3f3;">
+
+<div style="display:none; font-size:1px; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all;">{% block preheader %}{% endblock %}&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#eef3f3;">
+<tr>
+<td align="center" style="padding:28px 12px;">
+
+  <table role="presentation" class="em-shell" width="600" cellpadding="0" cellspacing="0" border="0"
+         style="width:600px; max-width:600px; background-color:#ffffff; border:1px solid #dbe7e7; border-radius:14px; overflow:hidden;">
+
+    {# Header: the mark and wordmark on white for customers; a charcoal band for staff mail, so it is never mistaken for customer mail. #}
+    <tr>
+      <td style="padding:0; background-color:{% if internal %}#2f3437{% else %}#ffffff{% endif %};">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td class="em-pad" style="padding:20px 28px; vertical-align:middle;">
+              <a href="{{ brand.site_url }}" target="_blank" style="text-decoration:none;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding-right:10px; vertical-align:middle;">
+                      <img src="{{ brand.mark_url }}" width="36" height="36" alt=""
+                           style="display:block; width:36px; height:36px; border-radius:8px; background-color:#ffffff;">
+                    </td>
+                    <td style="vertical-align:middle; font-family:'Outfit',Helvetica,Arial,sans-serif; font-size:24px; font-weight:800; letter-spacing:-0.6px; line-height:1; white-space:nowrap; color:#1c9795;">Edu<span style="color:{% if internal %}#ffffff{% else %}#2f3437{% endif %};">merc</span></td>
+                  </tr>
+                </table>
+              </a>
+            </td>
+            <td class="em-pad" align="right" style="padding:20px 28px; vertical-align:middle; font-family:'Inter',Helvetica,Arial,sans-serif; font-size:10.5px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; white-space:nowrap; color:{% if internal %}#9fd8d6{% else %}#157f7d{% endif %};">{% block eyebrow %}{{ eyebrow|default:'' }}{% endblock %}</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    {# Brand rule: teal with a short yellow accent, as on the site. #}
+    <tr>
+      <td style="padding:0; font-size:0; line-height:0;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td width="88" height="4" style="height:4px; background-color:#ffdf4e; font-size:0; line-height:0;">&nbsp;</td>
+            <td height="4" style="height:4px; background-color:#1c9795; font-size:0; line-height:0;">&nbsp;</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <tr>
+      <td class="em-pad" style="padding:30px 28px 26px 28px; font-family:'Inter',Helvetica,Arial,sans-serif; color:#2f3437;">
+        {% block heading_area %}
+        <h1 class="em-h1" style="margin:0 0 14px 0; font-family:'Outfit',Helvetica,Arial,sans-serif; font-size:25px; line-height:1.25; font-weight:700; letter-spacing:-0.3px; color:#22272a;">{% block heading %}{% endblock %}</h1>
+        {% endblock %}
+        {% if name and not internal %}<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Hi {{ name }},</p>{% endif %}
+        {% block content %}{% endblock %}
+        {% block signoff %}{% if not internal %}
+        <p style="margin:22px 0 0 0; font-size:14.5px; line-height:1.6; color:#475057;">Warm regards,<br><span style="font-weight:600; color:#2f3437;">The {{ brand.name }} team</span></p>
+        {% endif %}{% endblock %}
+      </td>
+    </tr>
+
+    <tr>
+      <td class="em-pad" style="padding:20px 28px 22px 28px; background-color:#f5f9f9; border-top:1px solid #e3eded; font-family:'Inter',Helvetica,Arial,sans-serif;">
+        {% if not internal %}
+        <div style="font-size:12.5px; line-height:1.6; color:#475057; padding-bottom:10px;">{% for link in brand.contact_links %}{% if not forloop.first %}<span style="color:#9aa6a6;">&nbsp;&middot;&nbsp;</span>{% endif %}<a href="{{ link.url }}" style="color:{% if link.quiet %}#475057{% else %}#157f7d{% endif %}; font-weight:{% if link.quiet %}400{% else %}600{% endif %}; text-decoration:none;">{{ link.text }}</a>{% endfor %}</div>
+        {% endif %}
+        <div style="font-size:11.5px; line-height:1.6; color:#6b7479;">
+          {% block footnote %}{% if internal %}Staff notification from {{ brand.name }}. Sent to the addresses in NOTIFY_EMAILS.{% elif unsubscribe_url %}You are receiving this because you chose to hear about offers and reminders from {{ brand.name }}. <a href="{{ unsubscribe_url }}" style="color:#475057; text-decoration:underline;">Unsubscribe</a>{% elif manage_url %}{{ manage_reason }} <a href="{{ manage_url }}" style="color:#475057; text-decoration:underline;">{{ manage_text }}</a>{% else %}You are receiving this because of activity on your {{ brand.name }} account.{% endif %}{% endblock %}
+        </div>
+        {% if not internal %}
+        <div style="font-size:11.5px; line-height:1.6; color:#6b7479; padding-top:6px;">{{ brand.legal_line }}</div>
+        {% endif %}
+      </td>
+    </tr>
+
+  </table>
+
+</td>
+</tr>
+</table>
+</body>
+</html>

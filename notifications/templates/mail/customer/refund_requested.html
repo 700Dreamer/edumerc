@@ -1,0 +1,14 @@
+{% extends "mail/base.html" %}
+{% block title %}Refund request {{ refund_code }} received{% endblock %}
+{% block preheader %}We have your request for order {{ code }} and will reply within 2 working days.{% endblock %}
+{% block eyebrow %}Refund request{% endblock %}
+{% block heading %}We've received your refund request{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Thank you for letting us know. Our team will look at your request for order <strong style="color:#22272a;">{{ code }}</strong> and reply within <strong style="color:#22272a;">2 working days</strong>.</p>
+{% include "mail/_items.html" %}
+{% include "mail/_panel.html" with rows=details_rows title="Your request" %}
+{% if customer_words %}{% include "mail/_staff_note.html" with staff_note=customer_words note_title="What you told us" %}{% endif %}
+{% include "mail/_status.html" with tone="info" lead="How refunds are paid." text="Approved refunds go to your EduMerc wallet straight away, ready to spend on your next order. If you would rather have the money another way, reply to this email and tell us." %}
+{% include "mail/_button.html" with variant="outline" %}
+{% include "mail/_note.html" with text="If the items need to come back to us, we will tell you how when we reply. Please keep them in their original condition until then." %}
+{% endblock %}

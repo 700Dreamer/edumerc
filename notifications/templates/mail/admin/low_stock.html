@@ -1,0 +1,10 @@
+{% extends "mail/base.html" %}
+{% block title %}Low stock: {{ count }} item{{ count|pluralize }}{% endblock %}
+{% block preheader %}{{ count }} item{{ count|pluralize }} at or below {{ limit }} in stock.{% endblock %}
+{% block eyebrow %}Low stock{% endblock %}
+{% block heading %}Time to restock{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">{{ count }} item{{ count|pluralize:" has,s have" }} just reached {{ limit }} or fewer in stock. Customers can't order more than what is left.</p>
+{% include "mail/_items.html" %}
+{% include "mail/_button.html" with button=admin_button %}
+{% endblock %}

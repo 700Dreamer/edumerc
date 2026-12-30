@@ -1,0 +1,11 @@
+{% extends "mail/base.html" %}
+{% block title %}Order {{ code }}: {{ attempts }} failed payment attempts{% endblock %}
+{% block preheader %}{{ customer }} may need help paying {{ amount_due }}.{% endblock %}
+{% block eyebrow %}Payment trouble{% endblock %}
+{% block heading %}{{ customer }} is struggling to pay{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Order <strong style="color:#22272a;">{{ code }}</strong> has had <strong style="color:#22272a;">{{ attempts }} failed payment attempts</strong>. A quick call could save the sale: they may have a problem with their mobile money or card.</p>
+{% include "mail/_panel.html" with rows=contact_rows title="Contact" %}
+{% include "mail/_items.html" %}
+{% include "mail/_button.html" with button=admin_button %}
+{% endblock %}

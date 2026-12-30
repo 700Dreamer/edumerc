@@ -1,0 +1,11 @@
+{% extends "mail/base.html" %}
+{% block title %}Your EduQuest order is approved{% endblock %}
+{% block preheader %}Complete your payment of {{ amount }} to confirm the order.{% endblock %}
+{% block eyebrow %}EduQuest{% endblock %}
+{% block heading %}Your order is approved{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Good news: your EduQuest order for <strong style="color:#22272a;">{{ school_name }}</strong> has been approved. Complete your payment to confirm it, and we will start preparing the materials.</p>
+{% include "mail/_banner.html" with label="Amount to pay" amount=amount %}
+{% include "mail/_details.html" %}
+{% include "mail/_button.html" with button=pay_button %}
+{% endblock %}

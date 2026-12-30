@@ -1,0 +1,13 @@
+{% extends "mail/base.html" %}
+{% block title %}Refund request {{ refund_code }}{% endblock %}
+{% block preheader %}{{ customer }} asked for {{ amount }} back on order {{ code }}.{% endblock %}
+{% block eyebrow %}Refund request{% endblock %}
+{% block heading %}{{ customer }} asked for a refund{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">A refund of up to <strong style="color:#22272a;">{{ amount }}</strong> was requested for order <strong style="color:#22272a;">{{ code }}</strong>. The customer has been told to expect a reply within 2 working days.</p>
+{% include "mail/_panel.html" with rows=details_rows title="Request" %}
+{% if customer_words %}{% include "mail/_staff_note.html" with staff_note=customer_words note_title="In their words" %}{% endif %}
+{% include "mail/_items.html" %}
+{% include "mail/_panel.html" with rows=contact_rows title="Customer" %}
+{% include "mail/_button.html" with button=admin_button %}
+{% endblock %}

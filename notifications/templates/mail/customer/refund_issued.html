@@ -1,0 +1,19 @@
+{% extends "mail/base.html" %}
+{% block title %}Refund {{ refund_code }}{% endblock %}
+{% block preheader %}{% if is_wallet %}{{ amount }} from order {{ code }} is in your EduMerc wallet now.{% else %}We've sent {{ amount }} by {{ method_label|lower }}.{% endif %}{% endblock %}
+{% block eyebrow %}Refund{% endblock %}
+{% block heading %}{% if is_wallet %}Your refund is in your wallet{% else %}Your refund has been sent{% endif %}{% endblock %}
+{% block content %}
+{% if is_wallet %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">We have refunded <strong style="color:#22272a;">{{ amount }}</strong> for order <strong style="color:#22272a;">{{ code }}</strong> to your EduMerc wallet. It is available now and is used automatically at checkout when you choose to pay from your wallet.</p>
+{% include "mail/_banner.html" with tone="good" label="Wallet balance" amount=wallet_balance %}
+{% else %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">We have sent your refund of <strong style="color:#22272a;">{{ amount }}</strong> for order <strong style="color:#22272a;">{{ code }}</strong> by <strong style="color:#22272a;">{{ method_label|lower }}</strong>. The reference is below if you need to check with your bank or network.</p>
+{% endif %}
+{% include "mail/_staff_note.html" with staff_note=customer_message %}
+{% include "mail/_panel.html" with rows=details_rows title="Refund details" %}
+{% include "mail/_items.html" %}
+{% if whole_order %}{% include "mail/_status.html" with tone="plain" text="Every item in this order has now been refunded, so the order is closed." %}{% endif %}
+{% if is_wallet %}{% include "mail/_button.html" with button=wallet_button %}{% else %}{% include "mail/_button.html" with variant="outline" %}{% endif %}
+{% include "mail/_note.html" with text="Thank you for shopping with us. If anything about this refund doesn't look right, reply to this email and we will look into it." %}
+{% endblock %}

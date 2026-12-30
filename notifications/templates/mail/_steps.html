@@ -1,0 +1,29 @@
+{% comment %}
+steps: [{title, note, state: 'done'|'now'|'next'}]
+(older callers pass {label, done, current}; both work.)
+{% endcomment %}{% if steps %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;">
+  <tr><td style="background-color:#f5f9f9; border:1px solid #dbe7e7; border-radius:10px; padding:16px 18px 6px 18px;">
+    <div style="font-family:'Inter',Helvetica,Arial,sans-serif; font-size:11px; font-weight:700; letter-spacing:1.1px; text-transform:uppercase; color:#5c6b6b; padding-bottom:12px;">{{ steps_title|default:'What happens next' }}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      {% for step in steps %}
+      <tr>
+        <td width="24" style="padding:0 12px 12px 0; vertical-align:top;">
+          {% if step.state == 'done' or step.done %}
+          <div style="width:12px; height:12px; margin-top:4px; border-radius:999px; line-height:1px; font-size:0; background-color:#1c9795; border:2px solid #1c9795;">&nbsp;</div>
+          {% elif step.state == 'now' or step.current %}
+          <div style="width:12px; height:12px; margin-top:4px; border-radius:999px; line-height:1px; font-size:0; background-color:#ffdf4e; border:2px solid #d9b400;">&nbsp;</div>
+          {% else %}
+          <div style="width:12px; height:12px; margin-top:4px; border-radius:999px; line-height:1px; font-size:0; background-color:#ffffff; border:2px solid #b9cccc;">&nbsp;</div>
+          {% endif %}
+        </td>
+        <td style="padding:0 0 12px 0; vertical-align:top; font-family:'Inter',Helvetica,Arial,sans-serif;">
+          <div style="font-size:14px; font-weight:600; line-height:1.4; color:{% if step.state == 'done' or step.done or step.state == 'now' or step.current %}#22272a{% else %}#6b7479{% endif %};">{% if step.title %}{{ step.title }}{% else %}{{ step.label }}{% endif %}</div>
+          {% if step.note %}<div style="font-size:12.5px; line-height:1.55; color:#6b7479; padding-top:2px;">{{ step.note }}</div>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </td></tr>
+</table>
+{% endif %}

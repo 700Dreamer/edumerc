@@ -1,0 +1,10 @@
+{% extends "mail/base.html" %}
+{% block title %}Your {{ club_name }} membership has ended{% endblock %}
+{% block preheader %}Renew any time to pick up where you left off.{% endblock %}
+{% block eyebrow %}EduClubs{% endblock %}
+{% block heading %}Your membership has ended{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Your access to <strong style="color:#22272a;">{{ club_name }}</strong> ended on {{ ends_on }}. Your progress is saved, so you can renew whenever you are ready and pick up exactly where you left off.</p>
+{% include "mail/_banner.html" with tone="brand" label=renew_label amount=price %}
+{% include "mail/_button.html" %}
+{% endblock %}

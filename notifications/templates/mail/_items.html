@@ -1,0 +1,35 @@
+{% comment %}
+items: [{image, name, meta, note, qty, unit, total, tag, highlight, link, action}]
+The image is the only picture; everything else is text, so the email still
+reads with images turned off.
+{% endcomment %}{% if items %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;">
+  <tr><td style="border:1px solid #dbe7e7; border-radius:10px; overflow:hidden;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td colspan="3" style="padding:11px 18px; background-color:#f5f9f9; border-bottom:1px solid #dbe7e7; font-family:'Inter',Helvetica,Arial,sans-serif; font-size:11px; font-weight:700; letter-spacing:1.1px; text-transform:uppercase; color:#5c6b6b;">{{ items_title|default:'Your items' }}{% if items|length > 1 %} &middot; {{ items|length }}{% endif %}</td>
+      </tr>
+      {% for item in items %}
+      <tr>
+        <td width="64" style="padding:14px 0 14px 18px; vertical-align:top;{% if not forloop.last %} border-bottom:1px solid #e3eded;{% endif %}">
+          {% if item.image %}
+          <img src="{{ item.image }}" width="56" height="56" alt="" style="display:block; width:56px; height:56px; border-radius:8px; background-color:#f5f9f9; object-fit:cover;">
+          {% else %}
+          <div style="width:56px; height:56px; border-radius:8px; background-color:#e8f4f4; text-align:center; line-height:56px; font-family:'Outfit',Helvetica,Arial,sans-serif; font-size:20px; font-weight:700; color:#1c9795;">{{ item.name|slice:":1"|upper }}</div>
+          {% endif %}
+        </td>
+        <td style="padding:14px 10px 14px 14px; vertical-align:top; font-family:'Inter',Helvetica,Arial,sans-serif;{% if not forloop.last %} border-bottom:1px solid #e3eded;{% endif %}">
+          {% if item.tag %}<div style="padding-bottom:4px;"><span style="display:inline-block; padding:2px 8px; border-radius:999px; background-color:#e8f4f4; color:#115e5c; font-size:10.5px; font-weight:700; letter-spacing:0.4px; text-transform:uppercase;">{{ item.tag }}</span></div>{% endif %}
+          <div style="font-size:14.5px; font-weight:600; line-height:1.35; color:#22272a;">{% if item.link %}<a href="{{ item.link }}" style="color:#22272a; text-decoration:none;">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</div>
+          {% if item.meta %}<div style="padding-top:4px;"><span style="display:inline-block; padding:{% if item.highlight %}2px 8px{% else %}0{% endif %}; border-radius:6px; {% if item.highlight %}background-color:#fff6cc; border:1px solid #f2d85c; {% endif %}font-size:12.5px; font-weight:{% if item.highlight %}700{% else %}500{% endif %}; color:#2f3437;">{{ item.meta }}</span></div>{% endif %}
+          {% if item.note %}<div style="font-size:12.5px; line-height:1.5; color:#6b7479; padding-top:3px;">{{ item.note }}</div>{% endif %}
+          {% if item.qty %}<div style="font-size:12.5px; line-height:1.5; color:#6b7479; padding-top:3px;">Qty {{ item.qty }}{% if item.unit %} &times; {{ item.unit }}{% endif %}</div>{% endif %}
+          {% if item.action %}<div style="padding-top:6px;"><a href="{{ item.link }}" style="font-size:13px; font-weight:600; color:#157f7d; text-decoration:none;">{{ item.action }} &rarr;</a></div>{% endif %}
+        </td>
+        <td align="right" style="padding:14px 18px 14px 0; vertical-align:top; white-space:nowrap; font-family:'Inter',Helvetica,Arial,sans-serif; font-size:14px; font-weight:600; color:#22272a;{% if not forloop.last %} border-bottom:1px solid #e3eded;{% endif %}">{{ item.total }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </td></tr>
+</table>
+{% endif %}

@@ -1,0 +1,39 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> › <a href="{% url 'admin:edushop_product_changelist' %}">Products</a> › Low stock</div>{% endblock %}
+{% block content %}
+<style>
+  .rs-table { width: 100%; max-width: 980px; border-collapse: collapse; }
+  .rs-table th, .rs-table td { padding: 8px 10px; border-bottom: 1px solid var(--hairline-color, #e2e8f0); text-align: left; }
+  .rs-table td.num, .rs-table th.num { text-align: right; }
+  .rs-out { color: #b91c1c; font-weight: 700; }
+  .rs-low { color: #b45309; font-weight: 700; }
+  .rs-table input { width: 80px; }
+</style>
+<form method="get" style="margin-bottom: 14px;">
+  Show items with <input type="number" name="limit" value="{{ limit }}" min="0" style="width:70px;"> or fewer in stock
+  <button type="submit" class="button">Show</button>
+</form>
+{% if rows %}
+<form method="post">
+  {% csrf_token %}
+  <p class="help">Type how many units arrived next to each item, then save. Leave empty to skip. The number is added to the current stock.</p>
+  <table class="rs-table">
+    <thead><tr><th>Item</th><th>SKU</th><th class="num">Waiting</th><th class="num">In stock</th><th class="num">Add</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td><a href="{{ row.url }}">{{ row.title }}</a>{% if not row.active %} <span class="help">(hidden from the shop)</span>{% endif %}</td>
+        <td>{{ row.sku|default:"—" }}</td>
+        <td class="num">{% if row.waiting %}<strong title="Customers who asked to be emailed when it's back">{{ row.waiting }}</strong>{% else %}—{% endif %}</td>
+        <td class="num {% if row.stock <= 0 %}rs-out{% else %}rs-low{% endif %}">{% if row.stock <= 0 %}Sold out{% else %}{{ row.stock }}{% endif %}</td>
+        <td class="num"><input type="number" min="0" name="add_{{ row.key }}" aria-label="Add stock for {{ row.title }}"></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="submit-row" style="max-width: 980px;"><input type="submit" class="default" value="Save stock"></div>
+</form>
+{% else %}
+<p>Nothing is at or below {{ limit }} in stock.</p>
+{% endif %}
+{% endblock %}

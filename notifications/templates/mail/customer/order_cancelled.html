@@ -1,0 +1,22 @@
+{% extends "mail/base.html" %}
+{% block title %}Order {{ code }} cancelled{% endblock %}
+{% block preheader %}{% if who == 'system' %}We didn't receive payment in time, so the order has been closed.{% else %}Order {{ code }} has been cancelled. No payment was taken.{% endif %}{% endblock %}
+{% block eyebrow %}Order cancelled{% endblock %}
+{% block heading %}{% if who == 'system' %}Your order has been closed{% else %}Your order has been cancelled{% endif %}{% endblock %}
+{% block content %}
+{% if who == 'system' %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">We didn't receive payment for order <strong style="color:#22272a;">{{ code }}</strong> in time, so we have closed it and released the items. No money was taken.</p>
+{% elif who == 'customer' %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">As you asked, we have cancelled order <strong style="color:#22272a;">{{ code }}</strong>. No money was taken.</p>
+{% else %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">We have cancelled order <strong style="color:#22272a;">{{ code }}</strong>. No money was taken.</p>
+{% endif %}
+{% include "mail/_staff_note.html" %}
+{% if wallet_returned %}
+{% include "mail/_status.html" with tone="good" lead=wallet_returned text="has been returned to your EduMerc wallet, ready for your next order." %}
+{% endif %}
+{% include "mail/_items.html" with items_title="What was in the order" %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Still need these items? Open the order and choose <strong style="color:#22272a;">Buy again</strong> to put them back in your cart in one step.</p>
+{% include "mail/_button.html" with variant="outline" %}
+{% include "mail/_note.html" with text="If you think this is a mistake, or you have already paid, reply to this email with your order number and we will sort it out." %}
+{% endblock %}

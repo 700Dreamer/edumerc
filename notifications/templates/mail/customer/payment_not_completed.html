@@ -1,0 +1,24 @@
+{% extends "mail/base.html" %}
+{% block title %}Order {{ code }} is waiting for payment{% endblock %}
+{% block preheader %}{% if reason == 'failed' %}Your payment did not go through and no money was taken.{% else %}Your items are reserved{% if hold_until %} until {{ hold_until }}{% endif %}.{% endif %}{% endblock %}
+{% block eyebrow %}Payment pending{% endblock %}
+{% block heading %}{% if reason == 'failed' %}Your payment didn't go through{% else %}Your order is waiting for payment{% endif %}{% endblock %}
+{% block content %}
+{% if reason == 'failed' %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Your payment for order <strong style="color:#22272a;">{{ code }}</strong> was not completed, so no money has been taken. It may have been cancelled, declined or timed out; this happens, and it is quick to try again.</p>
+{% else %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">You started order <strong style="color:#22272a;">{{ code }}</strong> but the payment hasn't been completed yet. We are keeping your items aside for you in the meantime.</p>
+{% endif %}
+{% if hold_until %}
+{% include "mail/_banner.html" with label="Amount to pay" amount=amount_due sub="Your items are reserved until "|add:hold_until|add:"." %}
+{% else %}
+{% include "mail/_banner.html" with label="Amount to pay" amount=amount_due %}
+{% endif %}
+{% include "mail/_button.html" %}
+{% if wallet_part %}
+{% include "mail/_status.html" with tone="info" lead=wallet_part text="from your wallet is already set aside for this order. If the order closes unpaid, it goes straight back to your wallet." %}
+{% endif %}
+{% include "mail/_items.html" %}
+{% include "mail/_panel.html" with rows=money_rows %}
+{% include "mail/_note.html" with text="Changed your mind? There is nothing you need to do: the order closes on its own and the items are released. If money did leave your account, reply with your order number and we will check it straight away." %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "mail/base.html" %}
+{% block title %}New EduQuest request {{ reference }}{% endblock %}
+{% block preheader %}{{ school_name }} · {{ amount }} · waiting for approval.{% endblock %}
+{% block eyebrow %}Needs approval{% endblock %}
+{% block heading %}New EduQuest request to review{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">A new EduQuest request from <strong style="color:#22272a;">{{ school_name }}</strong> is waiting for approval. The customer can only pay once it is approved.</p>
+{% include "mail/_details.html" %}
+{% include "mail/_button.html" with button=admin_button %}
+{% endblock %}

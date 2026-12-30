@@ -1,0 +1,11 @@
+{% extends "mail/base.html" %}
+{% block title %}About your EduQuest request{% endblock %}
+{% block preheader %}We weren't able to approve your request for {{ school_name }}.{% endblock %}
+{% block eyebrow %}EduQuest{% endblock %}
+{% block heading %}We couldn't approve this request{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">We are sorry: we weren't able to approve your EduQuest request for <strong style="color:#22272a;">{{ school_name }}</strong>. No payment was taken.</p>
+{% include "mail/_details.html" %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">If you would like to talk it through, or adjust the request and try again, just reply to this email. We are happy to help.</p>
+{% include "mail/_button.html" with variant="outline" %}
+{% endblock %}

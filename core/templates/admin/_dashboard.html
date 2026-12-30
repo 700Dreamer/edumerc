@@ -1,0 +1,21 @@
+{% if cards %}
+<style>
+  .em-dash { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 0 0 22px; }
+  .em-card { display: block; border: 1px solid var(--hairline-color, #e2e8f0); border-left: 4px solid #1c9795; border-radius: 8px; padding: 12px 14px; text-decoration: none !important; color: inherit !important; background: var(--body-bg, #fff); }
+  .em-card:hover { border-color: #1c9795; }
+  .em-card.alert { border-left-color: #c2410c; }
+  .em-card.warn { border-left-color: #eab308; }
+  .em-card.good { border-left-color: #15803d; }
+  .em-card .l { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--body-quiet-color, #64748b); }
+  .em-card .v { font-size: 24px; font-weight: 700; margin: 4px 0 2px; color: var(--body-fg, #1e293b); }
+  .em-card .s { font-size: 12px; color: var(--body-quiet-color, #64748b); }
+  .em-dash-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .em-dash-head h2 { margin: 0; font-size: 16px; }
+</style>
+<div class="em-dash-head"><h2>Today</h2><a href="{{ reports_url }}">Shop reports →</a></div>
+<div class="em-dash" data-testid="admin-dashboard">
+  {% for c in cards %}
+  <a class="em-card {{ c.tone }}" href="{{ c.url }}"><div class="l">{{ c.label }}</div><div class="v">{{ c.value }}</div><div class="s">{{ c.sub }}</div></a>
+  {% endfor %}
+</div>
+{% endif %}

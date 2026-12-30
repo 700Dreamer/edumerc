@@ -1,0 +1,20 @@
+{% comment %}
+button: {text, url}. variant: 'outline' for a secondary action.
+One main action per email; anything else is a plain link.
+{% endcomment %}{% if button.url %}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px 0;">
+  <tr>
+    {% if variant == 'outline' %}
+    <td align="center" style="border-radius:10px;">
+      <a href="{{ button.url }}" target="_blank"
+         style="display:inline-block; padding:12px 24px; border:1.5px solid #157f7d; border-radius:10px; font-family:'Inter',Helvetica,Arial,sans-serif; font-size:15px; font-weight:600; line-height:1; color:#157f7d; background-color:#ffffff; text-decoration:none; white-space:nowrap;">{{ button.text }}</a>
+    </td>
+    {% else %}
+    <td align="center" bgcolor="#157f7d" style="background-color:#157f7d; border-radius:10px;">
+      <a href="{{ button.url }}" target="_blank"
+         style="display:inline-block; padding:14px 28px; border-radius:10px; font-family:'Inter',Helvetica,Arial,sans-serif; font-size:15px; font-weight:600; line-height:1; color:#ffffff; text-decoration:none; white-space:nowrap;">{{ button.text }}</a>
+    </td>
+    {% endif %}
+  </tr>
+</table>
+{% endif %}

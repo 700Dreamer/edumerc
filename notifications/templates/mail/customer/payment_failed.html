@@ -1,0 +1,11 @@
+{% extends "mail/base.html" %}
+{% block title %}Payment not completed{% endblock %}
+{% block preheader %}Your payment of {{ amount }} did not go through. No money was taken.{% endblock %}
+{% block eyebrow %}Payment not completed{% endblock %}
+{% block heading %}Your payment didn't go through{% endblock %}
+{% block content %}
+{% include "mail/_para.html" with text="Your payment was not completed, so no money has been taken. It may have been cancelled, declined or timed out; this happens, and it is quick to try again." %}
+{% include "mail/_details.html" %}
+{% include "mail/_button.html" with button=retry_button %}
+{% include "mail/_note.html" with text="If money did leave your account, reply to this email with the reference above and we will check it straight away." %}
+{% endblock %}

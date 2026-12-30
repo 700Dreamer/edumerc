@@ -1,0 +1,10 @@
+{% comment %}
+tone: good | alert | info | plain. lead: bold opening words. text: the rest.
+The words always say what the state is; the colour only supports them.
+{% endcomment %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;">
+  <tr><td style="padding:13px 16px; border-radius:10px; font-family:'Inter',Helvetica,Arial,sans-serif; font-size:13.5px; line-height:1.6;
+      {% if tone == 'good' %}background-color:#eaf7f1; border:1px solid #c6e8d7; color:#185c41;{% elif tone == 'alert' %}background-color:#fdf1ec; border:1px solid #f3d2c3; color:#8f3415;{% elif tone == 'info' %}background-color:#e8f4f4; border:1px solid #c5e2e1; color:#115e5c;{% else %}background-color:#f5f9f9; border:1px solid #dbe7e7; color:#2f3437;{% endif %}">
+    {% if lead %}<strong style="font-weight:700;">{{ lead }}</strong> {% endif %}{{ text }}
+  </td></tr>
+</table>

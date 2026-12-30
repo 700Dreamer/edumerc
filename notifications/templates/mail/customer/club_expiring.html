@@ -1,0 +1,11 @@
+{% extends "mail/base.html" %}
+{% block title %}Your {{ club_name }} membership ends {{ when }}{% endblock %}
+{% block preheader %}Renew now and keep going without a break. You won't lose any days.{% endblock %}
+{% block eyebrow %}EduClubs{% endblock %}
+{% block heading %}Your membership ends {{ when }}{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Your access to <strong style="color:#22272a;">{{ club_name }}</strong> ends on <strong style="color:#22272a;">{{ ends_on }}</strong>. Renew now to keep your lessons, notes, practical projects and discussions going without a break.</p>
+{% include "mail/_banner.html" with tone="brand" label=renew_label amount=price sub="The new period starts when the current one ends, so renewing early doesn't cost you any days." %}
+{% include "mail/_button.html" %}
+{% include "mail/_note.html" with text="Not renewing this time? There is nothing to do; your access continues until "|add:ends_on|add:"." %}
+{% endblock %}

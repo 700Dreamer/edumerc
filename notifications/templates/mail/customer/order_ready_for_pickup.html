@@ -1,0 +1,14 @@
+{% extends "mail/base.html" %}
+{% block title %}Order {{ code }} is ready to collect{% endblock %}
+{% block preheader %}Your order is packed and waiting for you at {{ place }}.{% endblock %}
+{% block eyebrow %}Ready to collect{% endblock %}
+{% block heading %}Your order is ready to collect{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Order <strong style="color:#22272a;">{{ code }}</strong> is packed and waiting for you at <strong style="color:#22272a;">{{ place }}</strong>. It is already paid for, so there is nothing to pay when you collect.</p>
+{% include "mail/_banner.html" with tone="brand" label="Show this order number when you collect" amount=code %}
+{% include "mail/_staff_note.html" %}
+{% include "mail/_panel.html" with rows=pickup_rows title="Where to collect" %}
+{% include "mail/_items.html" %}
+{% include "mail/_button.html" %}
+{% include "mail/_note.html" with text="Someone else collecting for you? Forward them this email so they have the order number." %}
+{% endblock %}

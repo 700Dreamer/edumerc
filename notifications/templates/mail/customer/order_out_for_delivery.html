@@ -1,0 +1,22 @@
+{% extends "mail/base.html" %}
+{% block title %}Order {{ code }} is on its way{% endblock %}
+{% block preheader %}{% if method == 'SCHOOL' %}Your order is on its way to {{ place }}.{% else %}Our rider will call {{ recipient_phone }} before arriving.{% endif %}{% endblock %}
+{% block eyebrow %}On the way{% endblock %}
+{% block heading %}{% if method == 'SCHOOL' %}Your order is on its way to school{% else %}Your order is on its way{% endif %}{% endblock %}
+{% block content %}
+{% if method == 'SCHOOL' %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Order <strong style="color:#22272a;">{{ code }}</strong> is on its way to <strong style="color:#22272a;">{{ place }}</strong>.{% if learner_name %} We will hand it to the school for <strong style="color:#22272a;">{{ learner_name }}</strong>{% if learner_class %} ({{ learner_class }}){% endif %}.{% endif %}</p>
+{% else %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Order <strong style="color:#22272a;">{{ code }}</strong> has left us and is on its way to you{% if place %} in {{ place }}{% endif %}.{% if recipient_phone %} Our rider will call <strong style="color:#22272a;">{{ recipient_phone }}</strong> before arriving.{% endif %}</p>
+{% endif %}
+{% include "mail/_staff_note.html" %}
+{% include "mail/_status.html" with tone="good" lead="Nothing to pay on arrival." text="This order is already paid in full." %}
+{% include "mail/_panel.html" with rows=delivery_rows title="Delivery details" %}
+{% include "mail/_items.html" %}
+{% include "mail/_button.html" %}
+{% if method == 'SCHOOL' %}
+{% include "mail/_note.html" with text="The school will let your child know when it arrives. If you have any questions, reply to this email." %}
+{% else %}
+{% include "mail/_note.html" with text="Won't be available? Reply to this email or call us and we will arrange a better time." %}
+{% endif %}
+{% endblock %}

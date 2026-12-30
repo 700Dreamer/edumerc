@@ -1,0 +1,14 @@
+{% extends "mail/base.html" %}
+{% block title %}New order {{ code }}{% endblock %}
+{% block preheader %}{{ customer }} · {{ total }} · {{ method_short }}{% endblock %}
+{% block eyebrow %}New order{% endblock %}
+{% block heading %}New paid order {{ code }}{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;"><strong style="color:#22272a;">{{ customer }}</strong> paid <strong style="color:#22272a;">{{ total }}</strong> ({{ paid_with }}).{% if downloads_only %} Downloads only: delivered automatically, nothing to pack.{% else %} Please prepare it {{ delivery_sentence }}.{% endif %}</p>
+{% if needs_attention %}{% include "mail/_status.html" with tone="alert" lead="Needs attention:" text=staff_note %}{% endif %}
+{% include "mail/_items.html" %}
+{% if not downloads_only %}{% include "mail/_panel.html" with rows=delivery_rows title="Deliver to" %}{% endif %}
+{% include "mail/_panel.html" with rows=money_rows title="Payment" %}
+<p style="margin:0 0 14px 0; font-size:13.5px; line-height:1.6; color:#475057;">Customer: {{ customer_email }}{% if contact_phone %} · {{ contact_phone }}{% endif %}</p>
+{% include "mail/_button.html" with button=admin_button %}
+{% endblock %}

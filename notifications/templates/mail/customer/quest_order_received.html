@@ -1,0 +1,11 @@
+{% extends "mail/base.html" %}
+{% block title %}We received your EduQuest request{% endblock %}
+{% block preheader %}Our team is reviewing your request for {{ school_name }}.{% endblock %}
+{% block eyebrow %}EduQuest{% endblock %}
+{% block heading %}We have received your request{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Thank you. Our team is reviewing your EduQuest request for <strong style="color:#22272a;">{{ school_name }}</strong> and will email you as soon as it is approved for payment.</p>
+{% include "mail/_steps.html" with steps=steps_received %}
+{% include "mail/_details.html" %}
+{% include "mail/_button.html" with variant="outline" %}
+{% endblock %}

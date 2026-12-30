@@ -1,0 +1,11 @@
+{% extends "mail/base.html" %}
+{% block title %}How did we do?{% endblock %}
+{% block preheader %}A few honest words help other parents choose. It takes a minute.{% endblock %}
+{% block eyebrow %}Your opinion{% endblock %}
+{% block heading %}How are you getting on?{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Your order <strong style="color:#22272a;">{{ code }}</strong> arrived a few days ago. We'd love to know what you think{% if count == 1 %} of <strong style="color:#22272a;">{{ first_product }}</strong>{% else %} of what you bought{% endif %}. A few honest words help other parents and students choose well, and they help us decide what to stock.</p>
+{% include "mail/_items.html" %}
+{% include "mail/_button.html" %}
+{% include "mail/_note.html" with text="Reviews are checked by our team before they appear. If something went wrong with your order, reply to this email instead and we'll sort it out." %}
+{% endblock %}

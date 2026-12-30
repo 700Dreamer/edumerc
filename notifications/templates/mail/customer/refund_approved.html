@@ -1,0 +1,13 @@
+{% extends "mail/base.html" %}
+{% block title %}Refund {{ refund_code }} approved{% endblock %}
+{% block preheader %}We're sending {{ amount }} by {{ method_label|lower }}.{% endblock %}
+{% block eyebrow %}Refund approved{% endblock %}
+{% block heading %}Your refund is approved{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Good news: we have approved a refund of <strong style="color:#22272a;">{{ amount }}</strong> for order <strong style="color:#22272a;">{{ code }}</strong>. We are sending it by <strong style="color:#22272a;">{{ method_label|lower }}</strong> and will email you again with the reference as soon as it has gone.</p>
+{% include "mail/_staff_note.html" with staff_note=customer_message %}
+{% include "mail/_panel.html" with rows=details_rows title="Refund details" %}
+{% include "mail/_items.html" %}
+{% include "mail/_button.html" with variant="outline" %}
+{% include "mail/_note.html" with text="If the number or account shown above is wrong, reply to this email straight away so we can correct it before we send the money." %}
+{% endblock %}

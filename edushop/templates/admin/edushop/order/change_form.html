@@ -1,0 +1,44 @@
+{% extends "admin/change_form.html" %}
+{% block after_field_sets %}
+{% if order_steps %}
+<fieldset class="module aligned">
+  <h2>Move this order</h2>
+  <div class="form-row">
+    <p class="help">Each change is added to the order's timeline. A note is optional and is shown to staff only.</p>
+    <input type="text" id="move-note" placeholder="Note (optional), e.g. rider name or reason" style="width: 60%; max-width: 520px;">
+    <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+      {% for to, label in order_steps %}
+        <button type="submit" form="move-form" name="to" value="{{ to }}" class="button{% if to == 'CANCELLED' %} deletelink{% endif %}"
+                onclick="document.getElementById('move-form-note').value = document.getElementById('move-note').value;{% if to == 'CANCELLED' %} return confirm('Cancel this unpaid order? Its items are released and any wallet part is returned.');{% endif %}"
+                style="padding: 8px 14px;">{{ label }}</button>
+      {% endfor %}
+    </div>
+  </div>
+</fieldset>
+{% endif %}
+{% if refund_open or can_refund %}
+<fieldset class="module aligned">
+  <h2>Refund</h2>
+  <div class="form-row">
+    {% if refund_open %}
+      <p>Refund <a href="{% url 'admin:edushop_refund_change' refund_open.pk %}"><b>{{ refund_open.code }}</b></a> is {{ refund_open.get_status_display|lower }}. <a class="button" href="{% url 'admin:edushop_refund_change' refund_open.pk %}">Open it</a></p>
+    {% else %}
+      <p class="help">Refunds go to the customer's EduMerc wallet unless you choose mobile money, bank or cash. You choose the items and amount on the next page.</p>
+      <button type="submit" form="refund-form" class="button" style="padding: 8px 14px;">Start a refund</button>
+    {% endif %}
+  </div>
+</fieldset>
+{% endif %}
+{% endblock %}
+{% block content %}
+{{ block.super }}
+{% if can_refund %}
+<form id="refund-form" method="post" action="{% url 'admin:edushop_order_start_refund' original.pk %}" style="display:none">{% csrf_token %}</form>
+{% endif %}
+{% if order_steps %}
+<form id="move-form" method="post" action="{% url 'admin:edushop_order_move' original.pk %}" style="display:none">
+  {% csrf_token %}
+  <input type="hidden" name="note" id="move-form-note">
+</form>
+{% endif %}
+{% endblock %}

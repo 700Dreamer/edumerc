@@ -1,0 +1,28 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> › <a href="{% url 'admin:edushop_product_changelist' %}">Products</a> › Import CSV</div>{% endblock %}
+{% block content %}
+<p>Add or update many products at once. Products are matched by <b>sku</b>: an existing sku is updated, a new one is created. Empty cells leave the current value unchanged.</p>
+<p>For a product with sizes, use one row per size with the same sku and the size in the <b>variant</b> column. Levels are codes like <code>P4, S2</code>; subjects and categories are created if missing (use <code>Uniforms &gt; Shirts</code> for a sub-category).</p>
+<p><a href="{{ template_url }}">Download a template</a> · To edit existing products, select them in the list and use “Export selected to CSV”.</p>
+
+{% if result %}
+  <div style="padding:12px;margin:12px 0;border-radius:6px;background:{% if result.ok %}#ecfdf5{% else %}#fef2f2{% endif %}">
+    <b>{{ result.summary }}</b>
+    {% if result.errors %}
+      <table style="margin-top:8px"><tr><th>Row</th><th>Problem</th></tr>
+      {% for row, message in result.errors %}<tr><td>{{ row }}</td><td>{{ message }}</td></tr>{% endfor %}
+      </table>
+    {% endif %}
+    {% if result.warnings %}
+      <p style="margin-top:8px"><b>Please note:</b></p>
+      <ul>{% for row, message in result.warnings %}<li>Row {{ row }}: {{ message }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if result.ok and result.dry_run %}<p>Untick “Check only” and upload again to save.</p>{% endif %}
+  </div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+  {{ form.as_p }}
+  <input type="submit" value="Upload" class="default">
+</form>
+{% endblock %}

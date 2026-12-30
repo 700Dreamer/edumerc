@@ -1,0 +1,14 @@
+{% extends "mail/base.html" %}
+{% block title %}Still in your cart{% endblock %}
+{% block preheader %}{{ count }} item{{ count|pluralize }} waiting, {{ total }} in total. Pick up where you left off.{% endblock %}
+{% block eyebrow %}Your cart{% endblock %}
+{% block heading %}Still thinking it over?{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">You left {{ count }} item{{ count|pluralize }} in your cart. We've kept {% if count == 1 %}it{% else %}them{% endif %} there for you, so you can finish your order whenever you're ready.</p>
+{% include "mail/_items.html" with items_title="In your cart" %}
+{% if more %}<p style="margin:-8px 0 16px 0; font-size:13px; color:#6b7479;">and {{ more }} more in your cart.</p>{% endif %}
+{% if coupon %}{% include "mail/_status.html" with tone="good" lead=coupon.code text=coupon.description %}{% endif %}
+{% if low_stock %}{% include "mail/_status.html" with tone="alert" lead="Selling fast." text=low_stock_text %}{% endif %}
+{% include "mail/_button.html" %}
+{% include "mail/_note.html" with text="Prices and stock are checked again when you open your cart. Items aren't held until you place the order." %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "mail/base.html" %}
+{% block title %}PesaPal is not responding{% endblock %}
+{% block preheader %}{{ errors }} payment checks failed in the last sweep.{% endblock %}
+{% block eyebrow %}Payments{% endblock %}
+{% block heading %}PesaPal is not responding{% endblock %}
+{% block content %}
+{% include "mail/_status.html" with tone="alert" lead=errors_text text="Customers may be unable to pay, and paid orders may not be confirmed until it recovers." %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">The system keeps checking every 10 minutes and will confirm payments automatically once PesaPal answers again. If this continues, check the PesaPal status page and the API keys on the server.</p>
+{% include "mail/_panel.html" with rows=sample_rows title="Last error" %}
+{% include "mail/_button.html" with button=admin_button %}
+{% endblock %}

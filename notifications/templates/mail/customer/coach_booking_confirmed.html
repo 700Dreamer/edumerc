@@ -1,0 +1,11 @@
+{% extends "mail/base.html" %}
+{% block title %}{{ coach_name }} confirmed your session{% endblock %}
+{% block preheader %}Complete your payment to secure the session.{% endblock %}
+{% block eyebrow %}EduCoach{% endblock %}
+{% block heading %}Your session is confirmed{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;"><strong style="color:#22272a;">{{ coach_name }}</strong> has confirmed your session. Complete your payment to secure it; the meeting link appears in My Sessions as soon as you have paid.</p>
+{% include "mail/_details.html" %}
+{% include "mail/_button.html" %}
+{% include "mail/_note.html" with text="Can't make this time any more? Let your coach know from My Sessions so they can offer the slot to someone else." %}
+{% endblock %}

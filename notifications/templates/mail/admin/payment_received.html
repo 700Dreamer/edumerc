@@ -1,0 +1,10 @@
+{% extends "mail/base.html" %}
+{% block title %}{{ type_label }} payment: {{ amount }}{% endblock %}
+{% block preheader %}{{ customer_name }} paid {{ amount }} ({{ reference }}).{% endblock %}
+{% block eyebrow %}Payment received{% endblock %}
+{% block heading %}{{ type_label }} payment received{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;"><strong style="color:#22272a;">{{ customer_name }}</strong> ({{ customer_email }}) has just paid <strong style="color:#22272a;">{{ amount }}</strong>.</p>
+{% include "mail/_details.html" %}
+{% include "mail/_button.html" with button=admin_button %}
+{% endblock %}

@@ -150,56 +150,45 @@ class ClubListAPIView(viewsets.ReadOnlyModelViewSet):
             Q(expires_at__gt=timezone.now()) | Q(expires_at__isnull=True)
         ).first()
         
-        if active_sub:
+        from .jobs import can_renew
+        if active_sub and not can_renew(active_sub):
             return Response({"error": "You are already a member of this club."}, status=status.HTTP_400_BAD_REQUEST)
             
-        # 2. Check if there's a pending subscription with an active/pending transaction to avoid duplicates
-        pending_sub = club.subscriptions.filter(user=user, status='pending').first()
-        if pending_sub and pending_sub.transaction and pending_sub.transaction.status == 'PENDING' and pending_sub.transaction.order_tracking_id:
-            transaction_obj = pending_sub.transaction
-        else:
-            # Create new Transaction
-            import uuid
-            from payments.models import Transaction
-            merchant_ref = f"EC-CLUB-{uuid.uuid4().hex[:8].upper()}"
-            transaction_obj = Transaction.objects.create(
-                user=user,
-                amount=club.price,
-                description=f"Subscription for Club: {club.name}",
-                merchant_reference=merchant_ref,
-                transaction_type='CLUB',
-                status='PENDING'
-            )
-            
-            # Create or update subscription linking it to this transaction
-            if pending_sub:
-                pending_sub.transaction = transaction_obj
-                pending_sub.save(update_fields=['transaction'])
+        # 2. One subscription row per user and club: reuse it if it exists
+        from payments.services import settle_before_retry, start_payment
+        from .club_models import ClubSubscription
+
+        existing_sub = club.subscriptions.filter(user=user).select_related('transaction').first()
+        if existing_sub and settle_before_retry(existing_sub.transaction):
+            # The earlier payment went through; the subscription is now active.
+            return Response({"error": "You are already a member of this club."}, status=status.HTTP_400_BAD_REQUEST)
+
+        def link(txn):
+            if existing_sub:
+                existing_sub.transaction = txn
+                # A member renewing early keeps access while paying; the new period starts when this one ends.
+                if existing_sub != active_sub:
+                    existing_sub.status = 'pending'
+                existing_sub.save(update_fields=['transaction', 'status', 'updated_at'])
             else:
-                from .club_models import ClubSubscription
-                ClubSubscription.objects.create(
-                    user=user,
-                    club=club,
-                    transaction=transaction_obj,
-                    status='pending'
-                )
-        
-        # 3. Call PesaPal to get payment URL
-        from payments.pesapal_service import PesaPalService
-        from django.conf import settings
-        pesapal = PesaPalService()
-        callback_url = getattr(settings, 'PESAPAL_CALLBACK_URL', 'http://localhost:5173/payment-success')
-        order_res = pesapal.submit_order(transaction_obj, callback_url)
-        
-        if order_res and 'redirect_url' in order_res:
-            transaction_obj.order_tracking_id = order_res['order_tracking_id']
-            transaction_obj.save(update_fields=['order_tracking_id'])
+                ClubSubscription.objects.create(user=user, club=club, transaction=txn, status='pending')
+
+        transaction_obj, result = start_payment(
+            user=user,
+            amount=club.price,
+            description=f"Subscription for Club: {club.name}",
+            transaction_type='CLUB',
+            ref_prefix='EC-CLUB',
+            link=link,
+        )
+
+        if result:
             return Response({
-                "redirect_url": order_res['redirect_url'],
+                "redirect_url": result.redirect_url,
                 "merchant_reference": transaction_obj.merchant_reference,
-                "order_tracking_id": order_res['order_tracking_id']
+                "order_tracking_id": result.order_tracking_id
             })
-            
+
         return Response({"error": "Failed to initiate payment with PesaPal"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 

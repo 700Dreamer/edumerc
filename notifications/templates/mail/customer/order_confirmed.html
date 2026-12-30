@@ -1,0 +1,34 @@
+{% extends "mail/base.html" %}
+{% block title %}Order {{ code }} confirmed{% endblock %}
+{% block preheader %}{% if downloads_only %}Your downloads are ready in My Library.{% else %}We have your payment and are getting order {{ code }} ready.{% endif %}{% endblock %}
+{% block eyebrow %}Order confirmed{% endblock %}
+{% block heading %}{% if downloads_only %}Your downloads are ready{% else %}Thank you, your order is confirmed{% endif %}{% endblock %}
+{% block content %}
+{% if reopened %}
+{% if needs_attention %}
+{% include "mail/_status.html" with tone="alert" lead="Your payment arrived after this order had closed." text="We have reopened it, but one or more items may be short. Our team will call you shortly to sort it out." %}
+{% else %}
+{% include "mail/_status.html" with tone="info" lead="Your payment arrived after this order had closed." text="No problem: we have reopened it and your items are reserved again." %}
+{% endif %}
+{% endif %}
+{% if downloads_only %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">We have received your payment of <strong style="color:#22272a;">{{ total }}</strong> for order <strong style="color:#22272a;">{{ code }}</strong>. Your downloads are now in My Library, ready whenever you need them.</p>
+{% else %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">We have received your payment of <strong style="color:#22272a;">{{ total }}</strong> for order <strong style="color:#22272a;">{{ code }}</strong>, and our team is getting your items ready {{ delivery_sentence }}.{% if eta %} Expected delivery: <strong style="color:#22272a;">{{ eta|lower }}</strong>.{% endif %}</p>
+{% if has_downloads %}
+{% include "mail/_status.html" with tone="info" lead="Your downloads are ready now." text="You will find them in My Library on your account. The rest of your order follows as described below." %}
+{% endif %}
+{% endif %}
+{% include "mail/_items.html" %}
+{% include "mail/_panel.html" with rows=money_rows %}
+{% if not downloads_only %}
+{% include "mail/_panel.html" with rows=delivery_rows title="Delivery" %}
+{% include "mail/_steps.html" %}
+{% endif %}
+{% include "mail/_button.html" %}
+{% if downloads_only %}
+{% include "mail/_note.html" with text="Your receipt is attached as a PDF. Your downloads stay in My Library, so you can download them again on any device by signing in." %}
+{% else %}
+{% include "mail/_note.html" with text="Your receipt is attached as a PDF. Need to change something? Reply to this email or call us as soon as you can; we can still make changes until your order is on its way." %}
+{% endif %}
+{% endblock %}

@@ -16,8 +16,8 @@ from dotenv import load_dotenv
 # Load .env before other imports or config calls
 load_dotenv()
 
-from decouple import config
-GMAIL_TOKEN_JSON = config("GMAIL_TOKEN_JSON", default="")
+from decouple import config, Csv
+from django.core.exceptions import ImproperlyConfigured
 GOOGLE_OAUTH2_CLIENT_ID = config(
     "GOOGLE_OAUTH2_CLIENT_ID",
     default="504245756855-t93hdnsqth9p9emg6ecqe7pesbc11qj5.apps.googleusercontent.com",
@@ -39,6 +39,8 @@ ALLOWED_HOSTS = ["*"]
 
 
 CORS_ALLOW_ALL_ORIGINS = True
+# Lets the frontend read the file name of downloads (receipts) from another domain
+CORS_EXPOSE_HEADERS = ['Content-Disposition']
 
 # CORS_ALLOWED_ORIGINS = [
 #     'http://localhost:5174',
@@ -89,6 +91,7 @@ INSTALLED_APPS = [
     'notifications',
     'educlubs',
     'graphene_django',
+    'django_q',
 ]
 
 GRAPHENE = {
@@ -229,6 +232,10 @@ STATIC_ROOT = BASE_DIR / "static"
 # ---------------------------------------------------------------------------
 GCS_BUCKET_NAME = config('GCS_BUCKET_NAME', default='')
 GCS_CREDENTIALS_FILE = config('GCS_CREDENTIALS_FILE', default='')  # path to service-account JSON
+# A separate bucket with no public access, for paid downloads (signed links).
+GCS_PRIVATE_BUCKET_NAME = config('GCS_PRIVATE_BUCKET_NAME', default='')
+# How long a download link works once issued.
+SHOP_DOWNLOAD_LINK_SECONDS = config('SHOP_DOWNLOAD_LINK_SECONDS', default=300, cast=int)
 
 if GCS_BUCKET_NAME:
     GS_BUCKET_NAME = GCS_BUCKET_NAME
@@ -257,16 +264,103 @@ else:
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# PesaPal V3 Production Settings
+# ---------------------------------------------------------------------------
+# Background tasks and schedules (django-q2, using the database as the broker)
+# Worker process: `python manage.py qcluster`
+# ---------------------------------------------------------------------------
+Q_CLUSTER = {
+    'name': 'edumerc',
+    'orm': 'default',
+    'workers': config('Q_WORKERS', default=2, cast=int),
+    'timeout': config('Q_TIMEOUT', default=120, cast=int),
+    # must be longer than timeout, otherwise a slow task is picked up twice
+    'retry': config('Q_RETRY', default=180, cast=int),
+    'max_attempts': 3,
+    'queue_limit': 50,
+    'bulk': 10,
+    'catch_up': False,
+    'save_limit': 500,
+    'label': 'Background tasks',
+    # Q_SYNC=True runs tasks inline (no worker needed); used by the test suite
+    'sync': config('Q_SYNC', default=False, cast=bool),
+}
 
-PESAPAL_CONSUMER_KEY = "7wmnV5XyjVMs3OHMPuiu1xpwtDCC4IVi"
-PESAPAL_CONSUMER_SECRET = "16T/O+dQAAGiTWhkaOTlfsH1r0w="
-PESAPAL_IPN_ID = "b8dab8c6-23a6-4989-9602-dab89a2bc831"
+# PesaPal V3
+PESAPAL_ENV = config('PESAPAL_ENV', default='live')  # 'live' or 'sandbox'
+PESAPAL_CONSUMER_KEY = config('PESAPAL_CONSUMER_KEY', default="7wmnV5XyjVMs3OHMPuiu1xpwtDCC4IVi")
+PESAPAL_CONSUMER_SECRET = config('PESAPAL_CONSUMER_SECRET', default="16T/O+dQAAGiTWhkaOTlfsH1r0w=")
+PESAPAL_IPN_ID = config('PESAPAL_IPN_ID', default="b8dab8c6-23a6-4989-9602-dab89a2bc831")
+PESAPAL_BASE_URL = config('PESAPAL_BASE_URL', default='')
+PESAPAL_CONNECT_TIMEOUT = config('PESAPAL_CONNECT_TIMEOUT', default=5, cast=int)
+PESAPAL_READ_TIMEOUT = config('PESAPAL_READ_TIMEOUT', default=20, cast=int)
+
+# Where PesaPal sends the customer back after paying (the frontend's payment status page)
+FRONTEND_URL = config('FRONTEND_URL', default='https://edumerc-custom.vercel.app').rstrip('/')
+# Public address of this API (used for admin links in staff emails)
+BACKEND_URL = config('BACKEND_URL', default='https://edumerc.up.railway.app').rstrip('/')
+PESAPAL_CALLBACK_URL = config('PESAPAL_CALLBACK_URL', default=f'{FRONTEND_URL}/payment-status')
+
+# Unpaid payments older than this are closed by the pending-payments sweep
+PAYMENT_PENDING_EXPIRY_HOURS = config('PAYMENT_PENDING_EXPIRY_HOURS', default=24, cast=int)
 
 
-# The URL where PesaPal will redirect the user after payment
-PESAPAL_CALLBACK_URL = 'https://1cf2-41-84-202-116.ngrok-free.app/api/v1/payments/initiate/payment-success' 
+# ---------------------------------------------------------------------------
+# Email
+# EMAIL_TRANSPORT picks how mail leaves: 'gmail' (Gmail API with an OAuth token),
+# 'smtp', or 'console' (printed, not sent). Left empty, it uses Gmail when
+# GMAIL_TOKEN_JSON is set, else SMTP when EMAIL_HOST is set, else the console.
+# ---------------------------------------------------------------------------
+GMAIL_TOKEN_JSON = config('GMAIL_TOKEN_JSON', default='')
 
+EMAIL_HOST = config('EMAIL_HOST', default='')
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
+EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=bool)
+EMAIL_TIMEOUT = config('EMAIL_TIMEOUT', default=20, cast=int)
+
+EMAIL_BACKENDS = {
+    'gmail': 'notifications.backends.GmailAPIBackend',
+    'smtp': 'django.core.mail.backends.smtp.EmailBackend',
+    'console': 'django.core.mail.backends.console.EmailBackend',
+}
+EMAIL_TRANSPORT = config('EMAIL_TRANSPORT', default='').strip().lower() or (
+    'gmail' if GMAIL_TOKEN_JSON else 'smtp' if EMAIL_HOST else 'console'
+)
+if EMAIL_TRANSPORT not in EMAIL_BACKENDS:
+    raise ImproperlyConfigured(f'EMAIL_TRANSPORT must be one of {", ".join(EMAIL_BACKENDS)}')
+# A full backend path in EMAIL_BACKEND still wins, for special cases.
+EMAIL_BACKEND = config('EMAIL_BACKEND', default=EMAIL_BACKENDS[EMAIL_TRANSPORT])
+# With Gmail, mail goes out as the token's account; set this to that address.
+GMAIL_SENDER = config('GMAIL_SENDER', default='')
+_sender = GMAIL_SENDER if EMAIL_TRANSPORT == 'gmail' else EMAIL_HOST_USER
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default=f'EduMerc <{_sender or "no-reply@edumerc.local"}>')
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+
+# Staff who receive admin alerts; if empty, active superusers' addresses are used.
+NOTIFY_EMAILS = config('NOTIFY_EMAILS', default='', cast=Csv())
+# Event keys to switch off, e.g. "coach.session_paid,admin.payment_received"
+MAIL_DISABLED_EVENTS = config('MAIL_DISABLED_EVENTS', default='', cast=Csv())
+# Send inside the request instead of through the background worker (useful without a worker).
+MAIL_SYNC = config('MAIL_SYNC', default=False, cast=bool)
+MAIL_MAX_ATTEMPTS = config('MAIL_MAX_ATTEMPTS', default=3, cast=int)
+MAIL_LOG_RETENTION_DAYS = config('MAIL_LOG_RETENTION_DAYS', default=180, cast=int)
+
+# Time zone used for dates and times shown to customers (emails, receipts)
+DISPLAY_TIME_ZONE = config('DISPLAY_TIME_ZONE', default='Africa/Kampala')
+SUPPORT_EMAIL = config('SUPPORT_EMAIL', default='')
+SUPPORT_PHONE = config('SUPPORT_PHONE', default='+256 20 0599900')
+SUPPORT_WHATSAPP = config('SUPPORT_WHATSAPP', default='')  # e.g. 256700000000; adds a WhatsApp link to emails
+BRAND_LEGAL_NAME = config('BRAND_LEGAL_NAME', default='EduMerc Marketplace Limited')
+BRAND_ADDRESS = config('BRAND_ADDRESS', default='Kampala, Uganda')
+# Square logo mark shown in email headers; served by the website from public/email/.
+MAIL_LOGO_URL = config('MAIL_LOGO_URL', default='')
+
+# Shop alerts and scheduled jobs
+SHOP_LOW_STOCK_AT = config('SHOP_LOW_STOCK_AT', default=5, cast=int)
+SHOP_CHASE_UNPAID_AFTER_MINUTES = config('SHOP_CHASE_UNPAID_AFTER_MINUTES', default=60, cast=int)
+CLUB_RENEW_WINDOW_DAYS = config('CLUB_RENEW_WINDOW_DAYS', default=14, cast=int)
 
 
 # load_dotenv() is now at the top

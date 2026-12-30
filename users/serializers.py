@@ -7,12 +7,11 @@ User = get_user_model()
 
 def get_default_avatar_url(username):
     import hashlib
-    import dicebear
+    from urllib.parse import quote
     styles = ['toon-head', 'personas', 'miniavs', 'dylan', 'big-ears', 'avataaars', 'adventurer']
     h = int(hashlib.md5(username.encode('utf-8')).hexdigest(), 16)
     style = styles[h % len(styles)]
-    av = dicebear.create_avatar(style=style, seed=username)
-    return av.url_png
+    return f"https://api.dicebear.com/10.x/{style}/png?seed={quote(username)}"
 
 class ProfileSerializer(serializers.ModelSerializer):
     first_name = serializers.ReadOnlyField(source='user.first_name')
@@ -24,8 +23,9 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Profile
-        fields = ['bio', 'avatar', 'preferences', 'created_at', 'updated_at', 'first_name', 'last_name', 'role', 'is_coach', 'wallet_balance']
-        read_only_fields = ['created_at', 'updated_at']
+        fields = ['bio', 'avatar', 'preferences', 'created_at', 'updated_at', 'first_name', 'last_name', 'role', 'is_coach', 'wallet_balance',
+                  'marketing_opt_in', 'marketing_opt_in_at']
+        read_only_fields = ['created_at', 'updated_at', 'marketing_opt_in_at']
 
     def get_avatar(self, obj):
         if obj.avatar:
@@ -45,6 +45,10 @@ class ProfileSerializer(serializers.ModelSerializer):
             instance.user.role = role
             instance.user.save()
             
+        if 'marketing_opt_in' in validated_data:
+            from notifications.consent import set_marketing
+            set_marketing(instance.user, validated_data.pop('marketing_opt_in'))
+
         # Update profile fields
         return super().update(instance, validated_data)
 
@@ -61,10 +65,11 @@ class UserSerializer(serializers.ModelSerializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
+    marketing_opt_in = serializers.BooleanField(write_only=True, required=False, default=False)
 
     class Meta:
         model = User
-        fields = ['username', 'email', 'password', 'role', 'first_name', 'last_name']
+        fields = ['username', 'email', 'password', 'role', 'first_name', 'last_name', 'marketing_opt_in']
 
     def create(self, validated_data):
         user = User.objects.create_user(
@@ -75,4 +80,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             first_name=validated_data.get('first_name', ''),
             last_name=validated_data.get('last_name', '')
         )
+        if validated_data.get('marketing_opt_in'):
+            from notifications.consent import set_marketing
+            set_marketing(user, True)
         return user

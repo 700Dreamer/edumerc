@@ -1,0 +1,12 @@
+{% extends "mail/base.html" %}
+{% block title %}{{ headline }}{% endblock %}
+{% block preheader %}{{ amount }} received. Your receipt is attached.{% endblock %}
+{% block eyebrow %}{{ eyebrow|default:'Payment received' }}{% endblock %}
+{% block heading %}{{ headline }}{% endblock %}
+{% block content %}
+{% include "mail/_para.html" with text=intro %}
+{% if banner_label %}{% include "mail/_banner.html" with tone="good" label=banner_label amount=banner_amount sub=banner_sub %}{% endif %}
+{% include "mail/_details.html" %}
+{% include "mail/_button.html" %}
+{% include "mail/_note.html" with text="Your receipt is attached as a PDF. Keep it for your records." %}
+{% endblock %}

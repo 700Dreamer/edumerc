@@ -1,0 +1,6 @@
+{% extends "admin/change_list.html" %}
+{% block object-tools-items %}
+  <li><a href="{% url 'admin:edushop_reports' %}">Reports</a></li>
+  <li><a href="{% url 'admin:edushop_refund_changelist' %}?status__exact=REQUESTED">Refund requests</a></li>
+  {{ block.super }}
+{% endblock %}

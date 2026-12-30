@@ -1,0 +1,19 @@
+{% extends "mail/base.html" %}
+{% block title %}Order {{ code }} delivered{% endblock %}
+{% block preheader %}Your receipt is attached. Thank you for shopping with EduMerc.{% endblock %}
+{% block eyebrow %}{% if method == 'PICKUP' %}Collected{% else %}Delivered{% endif %}{% endblock %}
+{% block heading %}{% if method == 'PICKUP' %}Collected. Thank you, {{ name }}.{% elif method == 'SCHOOL' %}Delivered to {{ place }}{% else %}Delivered. Thank you, {{ name }}.{% endif %}{% endblock %}
+{% block content %}
+{% if method == 'PICKUP' %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Order <strong style="color:#22272a;">{{ code }}</strong> was collected on {{ delivered_on }}. Your receipt is attached as a PDF; keep it as your proof of purchase.</p>
+{% elif method == 'SCHOOL' %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Order <strong style="color:#22272a;">{{ code }}</strong> was delivered to the school on {{ delivered_on }}{% if learner_name %} for {{ learner_name }}{% endif %}. Your receipt is attached as a PDF; keep it as your proof of purchase.</p>
+{% else %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Order <strong style="color:#22272a;">{{ code }}</strong> was delivered on {{ delivered_on }}. Your receipt is attached as a PDF; keep it as your proof of purchase.</p>
+{% endif %}
+{% include "mail/_staff_note.html" %}
+{% include "mail/_items.html" %}
+{% include "mail/_panel.html" with rows=receipt_rows %}
+{% include "mail/_button.html" with variant="outline" %}
+{% include "mail/_note.html" with text="If anything isn't right, whether a wrong size, a missing item or something damaged, reply to this email and we will put it right." %}
+{% endblock %}

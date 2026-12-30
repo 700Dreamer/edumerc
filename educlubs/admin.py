@@ -1,5 +1,7 @@
 from django.contrib import admin
 from .models import Section, Level, Subject, Topic, Subtopic, Lesson, Assessment
+from edushop.models import ClubProduct
+
 from .club_models import Club, Note, RoleModel, PracticalProject, DiscussionMessage, ClubSubscription
 
 @admin.register(Section)
@@ -49,8 +51,18 @@ class AssessmentAdmin(admin.ModelAdmin):
     search_fields = ('title', 'description')
     ordering = ('lesson', 'order')
 
+class ClubShopProductInline(admin.TabularInline):
+    model = ClubProduct
+    extra = 0
+    autocomplete_fields = ['product']
+    fields = ['product', 'role', 'note', 'position']
+    verbose_name = 'Shop product'
+    verbose_name_plural = 'Shop products (practical kit and recommendations)'
+
+
 @admin.register(Club)
 class ClubAdmin(admin.ModelAdmin):
+    inlines = [ClubShopProductInline]
     list_display = ('name', 'level', 'type', 'popular')
     list_filter = ('type', 'popular', 'level__section')
     search_fields = ('name', 'description')

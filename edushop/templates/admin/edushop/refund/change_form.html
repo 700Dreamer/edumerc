@@ -1,0 +1,113 @@
+{% extends "admin/change_form.html" %}
+{% block content %}
+{{ block.super }}
+{% if refund %}
+<style>
+  .rf-panel { max-width: 1100px; border: 1px solid var(--hairline-color, #e2e8f0); border-radius: 8px; padding: 16px 18px; margin: 18px 0; background: var(--body-bg, #fff); }
+  .rf-panel h2 { margin: 0 0 4px; font-size: 15px; background: none; color: var(--body-fg); padding: 0; text-transform: none; letter-spacing: 0; }
+  .rf-panel p.help { margin: 2px 0 12px; }
+  .rf-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  .rf-table th, .rf-table td { padding: 7px 8px; border-bottom: 1px solid var(--hairline-color, #e2e8f0); text-align: left; }
+  .rf-table td.num, .rf-table th.num { text-align: right; }
+  .rf-table input[type=number] { width: 70px; }
+  .rf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 18px; margin-bottom: 12px; }
+  .rf-grid label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .rf-grid input[type=text], .rf-grid select, .rf-panel textarea { width: 100%; box-sizing: border-box; }
+  .rf-total { font-size: 16px; font-weight: 700; }
+  .rf-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: #fef3c7; color: #92400e; }
+  .rf-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+</style>
+
+{% if refund.status == 'REQUESTED' %}
+<form method="post" action="{% url 'admin:edushop_refund_decide' refund.pk %}" id="approve-form" class="rf-panel">
+  {% csrf_token %}<input type="hidden" name="action" value="approve">
+  <h2>Approve this refund</h2>
+  <p class="help">Order {{ order.code }} · paid UGX {{ order.total_price|floatformat:"0g" }}{% if order.refunded_total %} · already refunded UGX {{ order.refunded_total|floatformat:"0g" }}{% endif %} · left to refund <b>UGX {{ max_refund|floatformat:"0g" }}</b>. Change the quantities if you are refunding less than was asked for.</p>
+  <table class="rf-table">
+    <thead><tr><th>Item</th><th class="num">Unit price</th><th class="num">Can refund</th><th class="num">Refund</th></tr></thead>
+    <tbody>
+    {% for line in lines %}
+      <tr>
+        <td>{{ line.item.display_title }}{% if line.item.kind == 'DIGITAL' %} <span class="rf-badge">Download{% if line.downloaded %}, already opened{% endif %}</span>{% endif %}</td>
+        <td class="num">{{ line.item.price|floatformat:"0g" }}</td>
+        <td class="num">{{ line.available }} of {{ line.item.quantity }}</td>
+        <td class="num"><input type="number" min="0" max="{{ line.available }}" name="qty_{{ line.item.pk }}" value="{{ line.chosen }}" data-price="{{ line.item.price|floatformat:0 }}" class="rf-qty"{% if not line.available %} disabled{% endif %}></td>
+      </tr>
+    {% endfor %}
+    {% if delivery_fee %}
+      <tr><td colspan="3">Delivery fee (UGX {{ delivery_fee|floatformat:"0g" }}){% if delivery_already_refunded %} <span class="rf-badge">already refunded</span>{% endif %}</td>
+        <td class="num"><input type="checkbox" name="include_delivery" id="rf-delivery" data-fee="{{ delivery_fee|floatformat:0 }}"{% if refund.include_delivery and not delivery_already_refunded %} checked{% endif %}{% if delivery_already_refunded %} disabled{% endif %}></td></tr>
+    {% endif %}
+    </tbody>
+  </table>
+  <p class="rf-total">Refund: UGX <span id="rf-sum">0</span></p>
+  <div class="rf-grid">
+    <div><label for="rf-method">Refund to</label>
+      <select name="method" id="rf-method">{% for value, label in methods %}<option value="{{ value }}"{% if value == refund.method %} selected{% endif %}>{{ label }}{% if value == 'WALLET' %} (instant, recommended){% endif %}</option>{% endfor %}</select></div>
+    <div><label for="rf-amount">Amount (optional)</label>
+      <input type="text" name="amount" id="rf-amount" placeholder="Leave empty to refund the total above">
+      <p class="help">Only to refund less, e.g. a restocking charge.</p></div>
+    <div id="rf-payout-wrap"><label for="rf-payout">Send to</label>
+      <input type="text" name="payout_details" id="rf-payout" value="{{ refund.payout_details }}" placeholder="e.g. MTN 0772 123 456 (name) or bank account">
+      <p class="help">Shown to the customer so they can correct it.</p></div>
+    <div><label><input type="checkbox" name="restock" checked> Put returned items back into stock</label>
+      <p class="help">Untick if the items are damaged or did not come back.</p></div>
+  </div>
+  <label for="rf-message" style="font-weight:600;">Message to the customer (optional)</label>
+  <textarea name="customer_message" id="rf-message" rows="2" placeholder="e.g. Thank you for returning the shirt so quickly.">{{ refund.customer_message }}</textarea>
+  <div class="rf-actions" style="margin-top:12px;">
+    <button type="submit" class="button default" id="rf-approve" style="padding:8px 16px;">Approve refund</button>
+    <span class="help" id="rf-approve-help"></span>
+  </div>
+</form>
+{% endif %}
+
+{% if refund.status == 'APPROVED' %}
+<form method="post" action="{% url 'admin:edushop_refund_decide' refund.pk %}" class="rf-panel">
+  {% csrf_token %}<input type="hidden" name="action" value="paid">
+  <h2>Record the payout</h2>
+  <p class="help">Approved: UGX {{ refund.amount|floatformat:"0g" }} by {{ refund.get_method_display|lower }}{% if refund.payout_details %} to {{ refund.payout_details }}{% endif %}. Send the money, then enter its reference. The customer is emailed with it.</p>
+  <div class="rf-actions">
+    <input type="text" name="reference" id="rf-reference" placeholder="Transaction or receipt number" style="min-width:280px;">
+    <button type="submit" class="button default" style="padding:8px 16px;">Mark as paid</button>
+  </div>
+</form>
+{% endif %}
+
+{% if refund.is_open %}
+<form method="post" action="{% url 'admin:edushop_refund_decide' refund.pk %}" class="rf-panel">
+  {% csrf_token %}<input type="hidden" name="action" value="decline">
+  <h2>Decline</h2>
+  <p class="help">The customer receives this reason by email, so write it to them.</p>
+  <textarea name="decline_reason" id="rf-decline" rows="2" placeholder="e.g. Uniforms can only be returned unworn and in their packet."></textarea>
+  <div class="rf-actions" style="margin-top:10px;">
+    <button type="submit" class="button" style="padding:8px 16px; background:#b91c1c; color:#fff;" onclick="return confirm('Decline this refund? The customer will be emailed.');">Decline refund</button>
+  </div>
+</form>
+{% endif %}
+
+<script>
+(function () {
+  var form = document.getElementById('approve-form');
+  if (!form) return;
+  var max = {{ max_refund|floatformat:0 }};
+  var method = document.getElementById('rf-method');
+  function refresh() {
+    var sum = 0;
+    form.querySelectorAll('.rf-qty').forEach(function (input) { sum += (parseInt(input.value, 10) || 0) * parseFloat(input.dataset.price); });
+    var fee = document.getElementById('rf-delivery');
+    if (fee && fee.checked) sum += parseFloat(fee.dataset.fee);
+    sum = Math.min(sum, max);
+    document.getElementById('rf-sum').textContent = sum.toLocaleString('en-GB');
+    var wallet = method.value === 'WALLET';
+    document.getElementById('rf-payout-wrap').style.display = wallet ? 'none' : '';
+    document.getElementById('rf-approve').textContent = wallet ? 'Approve and refund to wallet' : 'Approve (pay by hand next)';
+    document.getElementById('rf-approve-help').textContent = wallet ? 'The money is added to the wallet at once and the customer is emailed.' : 'The customer is told it is approved; you then record the payout reference.';
+  }
+  form.addEventListener('input', refresh);
+  form.addEventListener('change', refresh);
+  refresh();
+})();
+</script>
+{% endif %}
+{% endblock %}

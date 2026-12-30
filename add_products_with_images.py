@@ -3,7 +3,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 django.setup()
 
-from edushop.models import Category, Product
+from edushop.models import Category, Level, Product
+
+
+def to_catalogue_fields(data):
+    """Map the older product fields (discount_price, is_digital, level) onto the current ones."""
+    data = dict(data)
+    discount = data.pop('discount_price', None)
+    if discount is not None and discount < data['price']:
+        data['compare_at_price'], data['price'] = data['price'], discount
+    if data.pop('is_digital', False):
+        data['kind'] = 'DIGITAL'
+    level_code = data.pop('level', None)
+    return data, Level.objects.filter(code=level_code).first()
+
 from django.core.files import File
 
 # Get categories
@@ -56,7 +69,10 @@ for p_data in products_with_images:
         continue
     
     # Create product
-    product = Product.objects.create(sku=sku, **p_data)
+    fields, level = to_catalogue_fields(p_data)
+    product = Product.objects.create(sku=sku, **fields)
+    if level:
+        product.levels.add(level)
     
     # Attach placeholder image
     if os.path.exists(f'media/{image_path}'):

@@ -1,0 +1,11 @@
+{% extends "mail/base.html" %}
+{% block title %}Your EduQuest order is complete{% endblock %}
+{% block preheader %}Order {{ reference }} for {{ school_name }} is complete.{% endblock %}
+{% block eyebrow %}EduQuest{% endblock %}
+{% block heading %}Your order is complete{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Your EduQuest order for <strong style="color:#22272a;">{{ school_name }}</strong> is complete. Thank you for trusting EduMerc with your school's materials.</p>
+{% include "mail/_details.html" %}
+{% include "mail/_button.html" with variant="outline" %}
+{% include "mail/_note.html" with text="If anything in the delivery isn't right, reply to this email and we will put it right." %}
+{% endblock %}

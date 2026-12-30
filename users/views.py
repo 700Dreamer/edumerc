@@ -86,3 +86,41 @@ class GoogleLoginView(APIView):
 
         except ValueError as e:
             return Response({'error': 'Invalid token: ' + str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class MarketingUnsubscribeView(APIView):
+    """
+    Stop offers and reminders from a signed email link, without signing in.
+    GET ?t= : who the link is for (masked email) and their current choice.
+    POST ?t= (or {t}) : unsubscribe. Mail apps' own "Unsubscribe" button posts here too.
+    POST {t, subscribe: true} : undo.
+    """
+    permission_classes = (permissions.AllowAny,)
+    authentication_classes = ()
+
+    @staticmethod
+    def _user(request):
+        from notifications.consent import read_token
+        return read_token(request.query_params.get('t') or request.data.get('t'))
+
+    @staticmethod
+    def _masked(email):
+        name, _, domain = (email or '').partition('@')
+        return f'{name[:2]}{"•" * max(len(name) - 2, 1)}@{domain}' if domain else ''
+
+    def get(self, request):
+        user = self._user(request)
+        if user is None:
+            return Response({'error': 'This link is not valid. Sign in to change your email preferences.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        return Response({'email': self._masked(user.email), 'subscribed': user.profile.marketing_opt_in})
+
+    def post(self, request):
+        from notifications.consent import set_marketing
+        user = self._user(request)
+        if user is None:
+            return Response({'error': 'This link is not valid. Sign in to change your email preferences.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        subscribe = request.data.get('subscribe') in (True, 'true', '1', 1)
+        set_marketing(user, subscribe)
+        return Response({'email': self._masked(user.email), 'subscribed': subscribe})

@@ -1,0 +1,12 @@
+{% extends "mail/base.html" %}
+{% block title %}We're preparing order {{ code }}{% endblock %}
+{% block preheader %}Order {{ code }} is being prepared. We'll write again when it's {% if method == 'PICKUP' %}ready to collect{% else %}on its way{% endif %}.{% endblock %}
+{% block eyebrow %}Being prepared{% endblock %}
+{% block heading %}We're preparing your order{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Good news: our team has started preparing order <strong style="color:#22272a;">{{ code }}</strong> {{ delivery_sentence }}.{% if eta %} We are on track to deliver it as planned (<strong style="color:#22272a;">{{ eta|lower }}</strong>).{% endif %}</p>
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">There is nothing you need to do. We will write again as soon as it is {% if method == 'PICKUP' %}ready to collect{% elif method == 'SCHOOL' %}on its way to the school{% else %}on its way to you{% endif %}.</p>
+{% include "mail/_staff_note.html" %}
+{% include "mail/_steps.html" %}
+{% include "mail/_button.html" with variant="outline" %}
+{% endblock %}

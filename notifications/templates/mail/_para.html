@@ -1,0 +1,1 @@
+{% comment %}text (escaped); size; muted{% endcomment %}{% if text %}<p style="margin:0 0 14px 0; font-family:'Inter',Helvetica,Arial,sans-serif; font-size:{{ size|default:'15px' }}; line-height:1.65; color:{% if muted %}#6b7479{% else %}#475057{% endif %};">{{ text }}</p>{% endif %}

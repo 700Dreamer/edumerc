@@ -96,14 +96,32 @@ class SubjectDetailSerializer(serializers.ModelSerializer):
 
 from .club_models import Club, Note, RoleModel, PracticalProject, DiscussionMessage, ClubSubscription
 
+
+def membership_info(club, request=None, user=None):
+    """The signed-in user's membership of this club: when it ends and whether it can be renewed now."""
+    user = user or getattr(request, 'user', None)
+    if not user or user.is_anonymous:
+        return None
+    from .jobs import can_renew
+    sub = club.subscriptions.filter(user=user, status='active').order_by('-expires_at').first()
+    if sub is None:
+        return None
+    return {'expires_at': sub.expires_at, 'can_renew': can_renew(sub)}
+
+
 class ClubSerializer(serializers.ModelSerializer):
     level_name = serializers.ReadOnlyField(source='level.name')
     is_subscribed = serializers.SerializerMethodField()
+    membership = serializers.SerializerMethodField()
     price = serializers.ReadOnlyField()
 
     class Meta:
         model = Club
-        fields = ['id', 'name', 'icon', 'description', 'level', 'level_name', 'type', 'popular', 'price', 'is_subscribed', 'subscription_duration_days']
+        fields = ['id', 'name', 'icon', 'description', 'level', 'level_name', 'type', 'popular', 'price', 'is_subscribed',
+                  'membership', 'subscription_duration_days']
+
+    def get_membership(self, obj):
+        return membership_info(obj, self.context.get('request'))
 
     def get_is_subscribed(self, obj):
         request = self.context.get('request')
@@ -176,6 +194,7 @@ class ClubDetailSerializer(serializers.ModelSerializer):
     discussion = DiscussionMessageSerializer(many=True, read_only=True)
     curriculum = serializers.SerializerMethodField()
     is_subscribed = serializers.SerializerMethodField()
+    membership = serializers.SerializerMethodField()
     price = serializers.ReadOnlyField()
 
     class Meta:
@@ -183,8 +202,11 @@ class ClubDetailSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'name', 'icon', 'description', 'type', 'popular',
             'level', 'notes', 'roleModels', 'practical', 'discussion',
-            'curriculum', 'price', 'is_subscribed', 'subscription_duration_days'
+            'curriculum', 'price', 'is_subscribed', 'membership', 'subscription_duration_days'
         ]
+
+    def get_membership(self, obj):
+        return membership_info(obj, self.context.get('request'))
 
     def get_is_subscribed(self, obj):
         request = self.context.get('request')

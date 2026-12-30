@@ -1,0 +1,12 @@
+{% extends "mail/base.html" %}
+{% block title %}{{ school }} booklists for {{ term }}{% endblock %}
+{% block preheader %}{{ term }} starts {{ term_starts }}. Tick what you need and it goes straight into your cart.{% endblock %}
+{% block eyebrow %}Back to school{% endblock %}
+{% block heading %}Getting ready for {{ term }}{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">{{ term }} starts on <strong style="color:#22272a;">{{ term_starts }}</strong>. <strong style="color:#22272a;">{{ school }}</strong>'s requirement lists are on {{ brand.name }}, so you can get everything sorted in one go.</p>
+{% include "mail/_items.html" with items=lists_items items_title="Booklists" %}
+{% include "mail/_steps.html" with steps_title="How it works" %}
+{% include "mail/_button.html" %}
+{% include "mail/_note.html" with text="Order early: uniforms in the most common sizes tend to run out in the last week before term." %}
+{% endblock %}

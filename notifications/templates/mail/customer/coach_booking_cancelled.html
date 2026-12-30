@@ -1,0 +1,12 @@
+{% extends "mail/base.html" %}
+{% block title %}Your coaching session was cancelled{% endblock %}
+{% block preheader %}Your session with {{ coach_name }} will not go ahead.{% endblock %}
+{% block eyebrow %}EduCoach{% endblock %}
+{% block heading %}Your session was cancelled{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">Your session with <strong style="color:#22272a;">{{ coach_name }}</strong> will not go ahead. We are sorry for the change of plan.</p>
+{% include "mail/_details.html" %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">You can book another time with {{ coach_name }}, or choose from our other coaches.</p>
+{% include "mail/_button.html" %}
+{% include "mail/_note.html" with text="If you had already paid for this session, reply to this email and we will sort out a refund." %}
+{% endblock %}

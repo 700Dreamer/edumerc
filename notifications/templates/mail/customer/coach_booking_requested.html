@@ -1,0 +1,12 @@
+{% extends "mail/base.html" %}
+{% block title %}New booking request from {{ student_name }}{% endblock %}
+{% block preheader %}{{ student_name }} would like a session with you. Please confirm or decline.{% endblock %}
+{% block eyebrow %}EduCoach{% endblock %}
+{% block heading %}You have a new booking request{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;"><strong style="color:#22272a;">{{ student_name }}</strong> would like a coaching session with you. Please confirm or decline it from your appointments, so they can plan their time.</p>
+{% include "mail/_details.html" %}
+{% if note %}{% include "mail/_staff_note.html" with staff_note=note note_title="Message from the student" %}{% endif %}
+{% include "mail/_button.html" %}
+{% include "mail/_note.html" with text="Once you confirm, the student is asked to pay. You will hear from us again when the session is paid." %}
+{% endblock %}

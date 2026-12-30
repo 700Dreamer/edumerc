@@ -1,0 +1,12 @@
+{% extends "mail/base.html" %}
+{% block title %}{{ product }} is back{% endblock %}
+{% block preheader %}You asked us to tell you. {% if stock and stock <= 5 %}Only {{ stock }} available, so don't wait too long.{% else %}It's ready to order now.{% endif %}{% endblock %}
+{% block eyebrow %}Back in stock{% endblock %}
+{% block heading %}Good news: it's back{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;"><strong style="color:#22272a;">{{ product }}</strong>{% if size %} in <strong style="color:#22272a;">{{ size }}</strong>{% endif %} is back in stock. You asked us to let you know, so you're among the first to hear.</p>
+{% include "mail/_items.html" %}
+{% if stock and stock <= 5 %}{% include "mail/_status.html" with tone="alert" lead=stock_lead text="Stock is limited and we can't hold items for anyone, so order soon if you still need it." %}{% endif %}
+{% include "mail/_button.html" %}
+{% include "mail/_note.html" with text="This was a one-off message. If it sells out again you'll need to ask again on the product page." %}
+{% endblock %}

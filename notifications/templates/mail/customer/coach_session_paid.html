@@ -1,0 +1,10 @@
+{% extends "mail/base.html" %}
+{% block title %}{{ student_name }} has paid for the session{% endblock %}
+{% block preheader %}Please add the meeting link before the session starts.{% endblock %}
+{% block eyebrow %}EduCoach{% endblock %}
+{% block heading %}Your session is paid for{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;"><strong style="color:#22272a;">{{ student_name }}</strong> has paid for the session below. Please add the meeting link in your appointments well before the start time, so they can join without delay.</p>
+{% include "mail/_details.html" %}
+{% include "mail/_button.html" %}
+{% endblock %}

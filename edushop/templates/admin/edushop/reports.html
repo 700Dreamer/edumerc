@@ -1,0 +1,70 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> › <a href="{% url 'admin:edushop_order_changelist' %}">Orders</a> › Reports</div>{% endblock %}
+{% block content %}
+<style>
+  .rp-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
+  .rp-bar a.rp-preset { padding: 6px 12px; border-radius: 16px; border: 1px solid var(--hairline-color, #cbd5e1); text-decoration: none; }
+  .rp-bar a.rp-preset.on { background: #157f7d; border-color: #157f7d; color: #fff; }
+  .rp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .rp-kpi { border: 1px solid var(--hairline-color, #e2e8f0); border-radius: 8px; padding: 12px 14px; }
+  .rp-kpi .l { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--body-quiet-color, #64748b); }
+  .rp-kpi .v { font-size: 20px; font-weight: 700; margin: 4px 0 2px; }
+  .rp-kpi .s { font-size: 12px; color: var(--body-quiet-color, #64748b); }
+  .rp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; }
+  .rp-card { border: 1px solid var(--hairline-color, #e2e8f0); border-radius: 8px; padding: 12px 14px; }
+  .rp-card h2 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 8px; font-size: 14px; background: none; color: var(--body-fg); padding: 0; text-transform: none; letter-spacing: 0; }
+  .rp-card h2 a { font-size: 12px; font-weight: 400; }
+  .rp-card table { width: 100%; border-collapse: collapse; }
+  .rp-card th, .rp-card td { padding: 6px 4px; border-bottom: 1px solid var(--hairline-color, #e2e8f0); text-align: left; font-size: 13px; }
+  .rp-card .num { text-align: right; white-space: nowrap; }
+  .rp-day { display: flex; align-items: center; gap: 8px; }
+  .rp-day .b { height: 10px; background: #1c9795; border-radius: 3px; }
+  .rp-empty { color: var(--body-quiet-color, #64748b); font-size: 13px; }
+</style>
+<div class="rp-bar">
+  {% for key, label in presets %}<a class="rp-preset{% if current == key %} on{% endif %}" href="?range={{ key }}">{{ label }}</a>{% endfor %}
+  <form method="get" style="display:flex; gap:6px; align-items:center; margin-left: 8px;">
+    <input type="date" name="start" value="{{ report.first|date:'Y-m-d' }}"> to <input type="date" name="end" value="{{ report.last|date:'Y-m-d' }}">
+    <button type="submit" class="button">Show</button>
+  </form>
+</div>
+<p><strong>{{ range_label }}</strong> · {{ report.first|date:"j M Y" }} to {{ report.last|date:"j M Y" }} (Uganda time). Sales are counted on the day the order was paid; refunds on the day they were paid out.</p>
+
+<div class="rp-kpis">
+  {% for k in report.kpis %}<div class="rp-kpi"><div class="l">{{ k.label }}</div><div class="v">{{ k.value }}</div><div class="s">{{ k.sub }}</div></div>{% endfor %}
+</div>
+
+<div class="rp-grid">
+  <div class="rp-card"><h2>Sales by {% if report.monthly %}month{% else %}day{% endif %} <a href="?{{ query }}&export=days">CSV</a></h2>
+    <table><tbody>{% for d in report.days %}<tr><td style="width:90px;">{% if report.monthly %}{{ d.day|date:"M Y" }}{% else %}{{ d.day|date:"D j M" }}{% endif %}</td><td><div class="rp-day"><div class="b" style="width: {{ d.width }}%"></div></div></td><td class="num">{{ d.orders }}</td><td class="num">{{ d.revenue|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table></div>
+
+  <div class="rp-card"><h2>Top products <a href="?{{ query }}&export=products">CSV</a></h2>
+    {% if report.products %}<table><thead><tr><th>Product</th><th class="num">Units</th><th class="num">UGX</th></tr></thead><tbody>
+    {% for p in report.products %}<tr><td>{{ p.title }}{% if p.refunded %} <span class="help">({{ p.refunded }} refunded)</span>{% endif %}</td><td class="num">{{ p.units }}</td><td class="num">{{ p.revenue|floatformat:"0g" }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<p class="rp-empty">No sales in this period.</p>{% endif %}</div>
+
+  <div class="rp-card"><h2>By category <a href="?{{ query }}&export=categories">CSV</a></h2>
+    {% if report.categories %}<table><tbody>{% for c in report.categories %}<tr><td>{{ c.name }}</td><td class="num">{{ c.units }}</td><td class="num">{{ c.revenue|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="rp-empty">No sales in this period.</p>{% endif %}</div>
+
+  <div class="rp-card"><h2>By delivery method <a href="?{{ query }}&export=delivery">CSV</a></h2>
+    {% if report.delivery %}<table><thead><tr><th>Method</th><th class="num">Orders</th><th class="num">UGX</th><th class="num">Fees</th></tr></thead><tbody>{% for r in report.delivery %}<tr><td>{{ r.name }}</td><td class="num">{{ r.orders }}</td><td class="num">{{ r.revenue|floatformat:"0g" }}</td><td class="num">{{ r.fees|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="rp-empty">No sales in this period.</p>{% endif %}</div>
+
+  <div class="rp-card"><h2>By area, pickup point or school <a href="?{{ query }}&export=places">CSV</a></h2>
+    {% if report.places %}<table><tbody>{% for r in report.places %}<tr><td>{{ r.delivery_place }}</td><td class="num">{{ r.orders }}</td><td class="num">{{ r.revenue|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="rp-empty">No sales in this period.</p>{% endif %}</div>
+
+  <div class="rp-card"><h2>School deliveries <a href="?{{ query }}&export=schools">CSV</a></h2>
+    {% if report.schools %}<table><tbody>{% for r in report.schools %}<tr><td>{{ r.name }}</td><td class="num">{{ r.orders }}</td><td class="num">{{ r.revenue|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="rp-empty">No school deliveries in this period.</p>{% endif %}</div>
+
+  <div class="rp-card"><h2>Club-linked products <a href="?{{ query }}&export=clubs">CSV</a></h2>
+    <p class="help" style="margin-top:0;">Sales of products linked to each club (kits and recommendations). A product linked to two clubs counts for both.</p>
+    {% if report.clubs %}<table><tbody>{% for c in report.clubs %}<tr><td>{{ c.name }}</td><td class="num">{{ c.units }} units</td><td class="num">{{ c.revenue|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="rp-empty">No club-linked sales in this period.</p>{% endif %}</div>
+
+  <div class="rp-card"><h2>Payment methods <a href="?{{ query }}&export=paid_by">CSV</a></h2>
+    {% if report.paid_by %}<table><tbody>{% for r in report.paid_by %}<tr><td>{{ r.method }}</td><td class="num">{{ r.payments }}</td><td class="num">{{ r.revenue|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="rp-empty">No payments in this period.</p>{% endif %}</div>
+
+  <div class="rp-card"><h2>Coupons <a href="?{{ query }}&export=coupons">CSV</a></h2>
+    {% if report.coupons %}<table><thead><tr><th>Code</th><th class="num">Orders</th><th class="num">Discount</th><th class="num">Sales</th></tr></thead><tbody>{% for r in report.coupons %}<tr><td>{{ r.coupon_code }}</td><td class="num">{{ r.orders }}</td><td class="num">{{ r.discount|floatformat:"0g" }}</td><td class="num">{{ r.revenue|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="rp-empty">No coupons used in this period.</p>{% endif %}</div>
+  <div class="rp-card"><h2>Refunds <a href="?{{ query }}&export=refunds">CSV</a></h2>
+    {% if report.refunds %}<table><tbody>{% for r in report.refunds %}<tr><td>{{ r.name }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.total|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="rp-empty">No refunds in this period.</p>{% endif %}</div>
+</div>
+{% endblock %}

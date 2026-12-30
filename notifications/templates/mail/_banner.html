@@ -1,0 +1,12 @@
+{% comment %}The one figure the reader must not miss. label, amount, tone (alert|good|brand), sub.{% endcomment %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;">
+  <tr><td style="border-radius:10px; {% if tone == 'good' %}background-color:#eaf7f1; border:1px solid #c6e8d7;{% elif tone == 'brand' %}background-color:#1c9795; border:1px solid #1c9795;{% else %}background-color:#fff8db; border:1px solid #f2d85c;{% endif %}">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td style="padding:15px 18px; font-family:'Inter',Helvetica,Arial,sans-serif; font-size:13.5px; font-weight:600; vertical-align:middle; color:{% if tone == 'good' %}#185c41{% elif tone == 'brand' %}#e6f6f5{% else %}#6b5300{% endif %};">{{ label }}</td>
+        <td align="right" style="padding:15px 18px 15px 0; font-family:'Outfit',Helvetica,Arial,sans-serif; font-size:22px; font-weight:700; white-space:nowrap; vertical-align:middle; color:{% if tone == 'good' %}#185c41{% elif tone == 'brand' %}#ffffff{% else %}#4a3d00{% endif %};">{{ amount }}</td>
+      </tr>
+      {% if sub %}<tr><td colspan="2" style="padding:0 18px 14px 18px; font-family:'Inter',Helvetica,Arial,sans-serif; font-size:12.5px; line-height:1.55; color:{% if tone == 'good' %}#185c41{% elif tone == 'brand' %}#e6f6f5{% else %}#6b5300{% endif %};">{{ sub }}</td></tr>{% endif %}
+    </table>
+  </td></tr>
+</table>

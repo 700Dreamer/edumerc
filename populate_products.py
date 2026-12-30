@@ -3,7 +3,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 django.setup()
 
-from edushop.models import Category, Product
+from edushop.models import Category, Level, Product
+
+
+def to_catalogue_fields(data):
+    """Map the older product fields (discount_price, is_digital, level) onto the current ones."""
+    data = dict(data)
+    discount = data.pop('discount_price', None)
+    if discount is not None and discount < data['price']:
+        data['compare_at_price'], data['price'] = data['price'], discount
+    if data.pop('is_digital', False):
+        data['kind'] = 'DIGITAL'
+    level_code = data.pop('level', None)
+    return data, Level.objects.filter(code=level_code).first()
+
 
 # Ensure categories exist
 categories_data = [
@@ -177,7 +190,10 @@ for p in products:
     if Product.objects.filter(sku=p['sku']).exists():
         skipped_count += 1
         continue
-    Product.objects.create(**p)
+    fields, level = to_catalogue_fields(p)
+    product = Product.objects.create(**fields)
+    if level:
+        product.levels.add(level)
     created_count += 1
 
 print(f"\nDone! Created {created_count} products, skipped {skipped_count} (already exist).")

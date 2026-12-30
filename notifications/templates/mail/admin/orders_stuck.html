@@ -1,0 +1,12 @@
+{% extends "mail/base.html" %}
+{% block title %}{{ total }} order{{ total|pluralize }} need{{ total|pluralize:"s," }} moving{% endblock %}
+{% block preheader %}Orders that have waited longer than they should.{% endblock %}
+{% block eyebrow %}Orders waiting{% endblock %}
+{% block heading %}{{ total }} order{{ total|pluralize }} need{{ total|pluralize:"s," }} moving{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px 0; font-size:15px; line-height:1.65; color:#475057;">These orders have been in the same step for longer than usual. Customers notice delays, so please move them on or add a note to the order.</p>
+{% for group in groups %}
+{% include "mail/_panel.html" with rows=group.rows title=group.title %}
+{% endfor %}
+{% include "mail/_button.html" with button=admin_button %}
+{% endblock %}
