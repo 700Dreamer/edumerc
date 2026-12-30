@@ -1,5 +1,8 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from .accounts import unique_username
 from .models import Profile
 from edushop.serializers import CartSerializer, WishlistSerializer
 
@@ -74,6 +77,8 @@ class UserSerializer(serializers.ModelSerializer):
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
+    # Left out by the sign-up form; one is made from the person's name
+    username = serializers.CharField(required=False, max_length=150)
     marketing_opt_in = serializers.BooleanField(write_only=True, required=False, default=False)
 
     class Meta:
@@ -83,9 +88,28 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate_role(self, role):
         return check_chosen_role(role)
 
+    def validate_username(self, username):
+        if User.objects.filter(username__iexact=username).exists():
+            raise serializers.ValidationError('That username is taken.')
+        return username
+
+    def validate_email(self, email):
+        if User.objects.filter(email__iexact=email).exists():
+            raise serializers.ValidationError('This email already has an account.', code='email_taken')
+        return email
+
+    def validate(self, data):
+        person = User(**{field: data.get(field, '') for field in ('username', 'email', 'first_name', 'last_name')})
+        try:
+            validate_password(data['password'], person)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({'password': error.messages})
+        return data
+
     def create(self, validated_data):
         user = User.objects.create_user(
-            username=validated_data['username'],
+            username=validated_data.get('username') or unique_username(
+                validated_data.get('first_name'), validated_data.get('last_name'), validated_data['email']),
             email=validated_data['email'],
             password=validated_data['password'],
             role=validated_data.get('role', 'STUDENT'),

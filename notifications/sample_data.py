@@ -318,6 +318,8 @@ SAMPLES = {
     'coach.booking_cancelled': {**_booking, 'button': {'text': 'Find a coach', 'url': f'{F}/educoach'}},
     'coach.session_paid': {**_booking, 'name': 'David',
                            'button': {'text': 'View my appointments', 'url': f'{F}/profile?tab=appointments'}},
+    'customer.password_reset': {'name': 'Sarah', 'minutes': 60,
+                                'button': {'text': 'Choose a new password', 'url': f'{F}/reset-password?u=NA&t=sample'}},
     'quest.order_received': _quest,
     'quest.order_approved': _quest,
     'quest.order_declined': _quest,

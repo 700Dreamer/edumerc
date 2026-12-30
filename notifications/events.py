@@ -24,6 +24,10 @@ class MailEvent:
 
 
 _EVENTS = [
+    # Accounts
+    MailEvent('customer.password_reset', 'mail/customer/password_reset.html',
+              'Choose a new EduMerc password', description='Someone asked to reset the password. The link works once, for an hour.'),
+
     # Payments (clubs, EduQuest, coaching, wallet top-ups; shop orders have their own emails below)
     MailEvent('customer.payment_received', 'mail/customer/payment_received.html',
               '{{ subject_line|default:headline }}', description='A payment completed. Receipt attached.'),

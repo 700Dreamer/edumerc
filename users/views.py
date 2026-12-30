@@ -9,6 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from .serializers import RegisterSerializer, UserSerializer, ProfileSerializer
+from .accounts import find_by_email, unique_username
 from .models import Profile
 
 User = get_user_model()
@@ -57,14 +58,10 @@ class GoogleLoginView(APIView):
             if not email:
                 return Response({'error': 'Token did not provide an email'}, status=status.HTTP_400_BAD_REQUEST)
 
-            user = User.objects.filter(email=email).first()
-            if not user:
-                base_username = email.split('@')[0]
-                username = base_username
-                counter = 1
-                while User.objects.filter(username=username).exists():
-                    username = f"{base_username}{counter}"
-                    counter += 1
+            user = find_by_email(email)
+            is_new = user is None
+            if is_new:
+                username = unique_username(idinfo.get('given_name'), idinfo.get('family_name'), email)
 
                 alphabet = string.ascii_letters + string.digits
                 password = ''.join(secrets.choice(alphabet) for i in range(20))
@@ -82,6 +79,7 @@ class GoogleLoginView(APIView):
             return Response({
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
+                'is_new': is_new,  # the site then asks what kind of account this is
             }, status=status.HTTP_200_OK)
 
         except ValueError as e:

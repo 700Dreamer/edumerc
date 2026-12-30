@@ -209,6 +209,9 @@ SIMPLE_JWT = {
 }
 
 
+# A password reset link works for an hour
+PASSWORD_RESET_TIMEOUT = 60 * 60
+
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 

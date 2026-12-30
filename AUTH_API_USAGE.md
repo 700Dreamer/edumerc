@@ -16,7 +16,7 @@ This document outlines the usage of the authentication and profile API endpoints
   "role": "STUDENT"
 }
 ```
-*Note: Roles can be `STUDENT`, `TEACHER`, `PARENT`, or `ADMIN`.*
+*Notes: `username` is optional; one is made from the name if it is left out. Roles can be `STUDENT`, `TEACHER`, `PARENT` or `SCHOOL`. Weak passwords are refused.*
 
 ### **Login (Get JWT Tokens)**
 - **URL**: `/auth/login/`
@@ -39,7 +39,11 @@ This document outlines the usage of the authentication and profile API endpoints
   "id_token": "YOUR_GOOGLE_ID_TOKEN"
 }
 ```
-- **Response**: Returns `access` and `refresh` tokens identical to standard login. Creates a new user if one doesn't exist.
+- **Response**: Returns `access` and `refresh` tokens identical to standard login. Creates a new user if one doesn't exist, and then `is_new` is `true`.
+
+### **Forgotten Password**
+- `POST /auth/password/forgot/` with `{"email": "john@example.com"}` emails a link to `/reset-password?u=…&t=…`. The answer is the same whether or not the address has an account.
+- `POST /auth/password/reset/` with `{"uid": "<u>", "token": "<t>", "password": "<new>"}` saves the password and returns `access` and `refresh`. A link works once, for an hour (`code: link_expired` after that).
 
 ### **Refresh Token**
 - **URL**: `/auth/refresh/`

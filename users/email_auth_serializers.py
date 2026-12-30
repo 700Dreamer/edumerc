@@ -5,6 +5,8 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
 from rest_framework_simplejwt.settings import api_settings
 
+from .accounts import find_by_email
+
 User = get_user_model()
 
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -28,9 +30,8 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
                 {'detail': 'Both email and password are required'}
             )
 
-        try:
-            user = User.objects.get(email=email)
-        except User.DoesNotExist:
+        user = find_by_email(email)
+        if user is None:
             raise serializers.ValidationError(
                 {'detail': 'No active account found with the given credentials'}
             )
