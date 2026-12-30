@@ -76,9 +76,15 @@ class RoleModelType(DjangoObjectType):
         fields = ("id", "name", "contribution", "image")
 
 class PracticalProjectType(DjangoObjectType):
+    steps = graphene.List(graphene.String)  # a real list; left alone it arrives as one long text
+
     class Meta:
         model = PracticalProject
         fields = ("id", "title", "description", "steps", "guide_url")
+
+    def resolve_steps(self, info):
+        steps = self.steps or []
+        return steps.splitlines() if isinstance(steps, str) else [str(step) for step in steps]
 
 class DiscussionMessageType(DjangoObjectType):
     class Meta:

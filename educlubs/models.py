@@ -104,3 +104,4 @@ class Assessment(models.Model):
 # Import for the new models defined in a separate file
 from .club_models import *  # noqa: F401,F403
 from .learning_models import *  # noqa: E402,F401,F403
+from .piece_models import *  # noqa: E402,F401,F403

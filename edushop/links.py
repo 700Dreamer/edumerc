@@ -4,7 +4,7 @@ import re
 from django.db.models import Q
 
 from . import cart as cart_rules
-from .models import Booklist, ClubProduct, Product
+from .models import Booklist, ClubProduct, LessonProduct, Product
 
 
 def level_code(name):
@@ -34,6 +34,12 @@ def club_products(club):
         'recommended': [pin for pin in pins if pin.role == ClubProduct.RECOMMENDED],
         'related': club_matches(club, exclude=pinned_ids),
     }
+
+
+def lesson_products(**where):
+    """Products linked to lessons that can still be bought, e.g. lesson_products(lesson=lesson)."""
+    return list(LessonProduct.objects.filter(product__in=Product.objects.visible(), **where)
+                .select_related('product__category').prefetch_related('product__levels', 'product__subjects', 'product__variants'))
 
 
 def club_product_ids(club):

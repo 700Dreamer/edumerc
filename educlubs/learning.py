@@ -2,6 +2,7 @@
 The learning loop of a club: read a lesson, check it was understood, and get help when it was not.
 
 - A lesson with a quiz is done when the quiz is passed. A lesson without one is done when the learner says so.
+- Lessons open one at a time: the next one opens when the one before it is done.
 - After the first failed quiz the learner is sent back to the lesson. After HELP_AFTER failed quizzes the
   topic needs help: coaches who teach the subject and shop products for it are suggested.
 """
@@ -10,14 +11,18 @@ import re
 
 from django.db import transaction
 from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied
 
-from .access import club_subject, is_member
+from .access import club_subject, is_member, member_clubs
 from .learning_models import LessonProgress, QuizAnswer, QuizAttempt
 from .models import Lesson
+from .piece_models import LessonPiece
 
 PASS_PERCENT = 70
 HELP_AFTER = 2
 PRACTICE_SIZES = (10, 20)
+LESSONS_IN_ORDER = True  # a lesson stays locked until every lesson before it is done
+FREE_LESSON = True  # visitors may open the first lesson of a club before they join
 
 # The answers our import scripts fill in until somebody writes a real quiz. They give themselves away,
 # so a question that uses them says nothing about what the learner understood and is never asked.
@@ -79,6 +84,7 @@ def curriculum(club, user):
         tries.setdefault(lesson_id, []).append(passed)
 
     found = []
+    reached = True  # every lesson so far is done
     for topic in _topics(club):
         lessons = []
         for lesson in _lessons(topic):
@@ -87,6 +93,9 @@ def curriculum(club, user):
                 state = 'done' if any(tried) else 'again' if tried else 'started' if progress else 'new'
             else:
                 state = 'done' if progress and progress.finished_at else 'started' if progress else 'new'
+            if state != 'done':
+                state = state if reached or not LESSONS_IN_ORDER else 'locked'
+                reached = False
             lessons.append({
                 'id': lesson.pk,
                 'title': lesson.title,
@@ -106,7 +115,7 @@ def _topic_state(lessons):
     if lessons and all(lesson['state'] == 'done' for lesson in lessons):
         # Only a passed quiz shows it was understood; without one, all we know is that it was read
         return 'understood' if any(lesson['questions'] for lesson in lessons) else 'read'
-    return 'new' if all(lesson['state'] == 'new' for lesson in lessons) else 'started'
+    return 'new' if all(lesson['state'] in ('new', 'locked') for lesson in lessons) else 'started'
 
 
 def overview(club, user):
@@ -121,8 +130,81 @@ def overview(club, user):
         'total': len(lessons),
         'next': following and {'id': following['id'], 'title': following['title']},
         'needs_help': [{'id': topic['id'], 'title': topic['title']} for topic in topics if topic['state'] == 'help'],
-        'practice_questions': sum(lesson['questions'] for lesson in lessons),
+        'practice_questions': sum(lesson['questions'] for lesson in lessons if lesson['state'] == 'done'),
     }
+
+
+def my_clubs(user):
+    """[(club, {done, total, next})] for the clubs the user has joined, the one they studied last first."""
+    found = []
+    for club in member_clubs(user).select_related('level__section', 'subject'):
+        opened = LessonProgress.objects.filter(user=user, lesson__in=club_lessons(club)).order_by('-started_at').first()
+        tried = QuizAttempt.objects.filter(user=user, club=club).first()
+        used = max((moment for moment in (opened and opened.started_at, tried and tried.created_at) if moment), default=None)
+        whole = overview(club, user)
+        found.append((used, club, {name: whole[name] for name in ('done', 'total', 'next')}))
+    found.sort(key=lambda item: (item[0] is not None, item[0].timestamp() if item[0] else 0, item[1].pk), reverse=True)
+    return [(club, summary) for _, club, summary in found]
+
+
+def _lesson_ids(club, user, *states):
+    return {lesson['id'] for topic in curriculum(club, user) for lesson in topic['lessons'] if lesson['state'] in states}
+
+
+def check_open(club, lesson, user):
+    """Refuse a lesson the learner has not reached yet."""
+    if lesson.pk in _lesson_ids(club, user, 'locked'):
+        raise PermissionDenied('Finish the lessons before this one first.')
+
+
+def _free_lesson(topics):
+    if not FREE_LESSON:
+        return None
+    return next((lesson for topic in topics for lesson in _lessons(topic) if lesson.is_published), None)
+
+
+def _free_questions(topics):
+    """The questions a visitor may try: those of the free lesson, or else the first real one in the club."""
+    lesson = _free_lesson(topics)
+    questions = questions_of(lesson)[:3] if lesson else []
+    if questions or not lesson:
+        return questions
+    return next((questions_of(item)[:1] for topic in topics for item in _lessons(topic)
+                 if item.is_published and questions_of(item)), [])
+
+
+def preview(club):
+    """What anyone may see of a club: every lesson's title, the first lesson, a question or two, how the project starts."""
+    topics = list(_topics(club))
+    free = _free_lesson(topics)
+    listed = [{
+        'id': topic.pk, 'title': topic.title, 'state': 'new',
+        'lessons': [{
+            'id': lesson.pk, 'title': lesson.title, 'type': 'Video Lesson' if lesson.video_url else 'Reading Material',
+            'duration': f'{lesson.duration_minutes}m' if lesson.duration_minutes else '15m',
+            'questions': len(questions_of(lesson)), 'state': 'new', 'attempts': 0,
+        } for lesson in _lessons(topic) if lesson.is_published],
+    } for topic in topics]
+    project = getattr(club, 'practical', None)
+    steps = project.steps if project and isinstance(project.steps, list) else []
+    return {
+        'curriculum': listed,
+        'total': sum(len(topic['lessons']) for topic in listed),
+        'free_lesson': free and {
+            'id': free.pk, 'title': free.title, 'objectives': free.objectives or '', 'content': free.content,
+            'video_url': free.video_url, 'topic': {'id': free.subtopic.topic_id, 'title': free.subtopic.topic.title},
+        },
+        'questions': [shown(question) for question in _free_questions(topics)],
+        'project': project and {'title': project.title, 'steps': steps[:2], 'more': max(len(steps) - 2, 0)},
+        'notes': club.notes.count(),
+    }
+
+
+def try_question(club, question_id, choice_id):
+    """Mark a visitor's answer to one of the free questions. Nothing is saved."""
+    question = next((item for item in _free_questions(list(_topics(club))) if item.pk == question_id), None)
+    choice = question and next((item for item in question.choices.all() if item.pk == choice_id), None)
+    return choice and {'correct': choice.is_correct}
 
 
 def club_lessons(club):
@@ -130,7 +212,40 @@ def club_lessons(club):
     return Lesson.objects.filter(subtopic__topic__subject=subject) if subject else Lesson.objects.none()
 
 
-def open_lesson(lesson, user):
+def _piece(piece, request):
+    """A piece as the learner gets it: a question comes without its right answer."""
+    shown_piece = {'id': piece.pk, 'kind': piece.kind, 'title': piece.title, 'text': piece.text}
+    if piece.kind == LessonPiece.QUESTION:
+        choices = [{'id': index, 'text': text} for index, (text, _) in enumerate(piece.answers())]
+        random.Random(piece.pk).shuffle(choices)
+        shown_piece['choices'] = choices
+    elif piece.kind == LessonPiece.ACTIVITY:
+        shown_piece['steps'] = piece.listed()
+    elif piece.kind == LessonPiece.PICTURE:
+        shown_piece['image'] = request.build_absolute_uri(piece.image.url) if piece.image else None
+    elif piece.kind == LessonPiece.VIDEO:
+        shown_piece['video_url'] = piece.video_url
+    return shown_piece
+
+
+def try_piece(lesson, piece_id, choice):
+    """Mark a "Try it" question inside a lesson. Nothing is saved: only the quiz counts."""
+    piece = lesson.pieces.filter(pk=piece_id, kind=LessonPiece.QUESTION).first() if isinstance(piece_id, int) else None
+    answers = piece.answers() if piece else []
+    if not isinstance(choice, int) or not 0 <= choice < len(answers):
+        return None
+    return {'correct': answers[choice][1]}
+
+
+def _things(lesson, request):
+    from edushop.links import lesson_products
+    from edushop.serializers import ProductSerializer
+    return [{'note': link.note, 'instead': link.instead,
+             'product': ProductSerializer(link.product, context={'request': request}).data}
+            for link in lesson_products(lesson=lesson)]
+
+
+def open_lesson(lesson, user, request):
     """The whole lesson, and a note that the learner has started it."""
     LessonProgress.objects.get_or_create(user=user, lesson=lesson)
     topic = lesson.subtopic.topic
@@ -143,6 +258,8 @@ def open_lesson(lesson, user):
         'content': lesson.content,
         'video_url': lesson.video_url,
         'topic': {'id': topic.pk, 'title': topic.title},
+        'pieces': [_piece(piece, request) for piece in lesson.pieces.all()],
+        'things': _things(lesson, request),
         'questions': [shown(question) for question in questions_of(lesson)],
         'pass_percent': PASS_PERCENT,
     }
@@ -150,9 +267,11 @@ def open_lesson(lesson, user):
 
 def set_read(club, user, lesson_ids, finished=True):
     """Mark lessons as read, or not. Lessons with a quiz are left alone: only passing it completes them."""
-    lessons = club_lessons(club).filter(pk__in=lesson_ids).prefetch_related('assessments__questions__choices')
-    for lesson in lessons:
-        if not questions_of(lesson):
+    lessons = {lesson.pk: lesson for lesson in club_lessons(club).filter(pk__in=lesson_ids).prefetch_related(
+        'assessments__questions__choices')}
+    in_order = [lessons[item['id']] for topic in curriculum(club, user) for item in topic['lessons'] if item['id'] in lessons]
+    for lesson in in_order:  # finishing one can open the next, so look again each time
+        if not questions_of(lesson) and lesson.pk not in _lesson_ids(club, user, 'locked'):
             LessonProgress.objects.update_or_create(
                 user=user, lesson=lesson, defaults={'finished_at': timezone.now() if finished else None})
 
@@ -195,21 +314,23 @@ def answer_quiz(club, lesson, user, answers):
     }
 
 
-def _practice_pool(club):
+def _practice_pool(club, user):
+    """Only from finished lessons: a marked test shows the right answers, which would open the next lesson."""
+    done = _lesson_ids(club, user, 'done')
     return {question.pk: (question, topic, lesson) for topic in _topics(club) for lesson in _lessons(topic)
-            for question in questions_of(lesson)}
+            if lesson.pk in done for question in questions_of(lesson)}
 
 
-def practice_test(club, size):
-    """Questions from all over the club, as an exam would ask them."""
-    pool = list(_practice_pool(club).values())
+def practice_test(club, user, size):
+    """Questions from every lesson the learner has finished, mixed as an exam would."""
+    pool = list(_practice_pool(club, user).values())
     picked = random.sample(pool, min(size, len(pool)))
     return [shown(question, topic=topic.title, lesson=lesson.title) for question, topic, lesson in picked]
 
 
 def answer_practice(club, user, question_ids, answers):
     """Mark a practice test and show which topics to go back to."""
-    pool = _practice_pool(club)
+    pool = _practice_pool(club, user)
     asked = [pool[pk] for pk in dict.fromkeys(question_ids) if pk in pool][:max(PRACTICE_SIZES)]
     if not asked:
         return None
@@ -257,10 +378,11 @@ def coaches_for(club, user, limit=3):
 
 def help_with(club, topic, user):
     """What to offer a learner who is stuck on a topic."""
-    from edushop.links import club_products
+    from edushop.links import club_products, lesson_products
     from edushop.serializers import ProductSerializer
     products = club_products(club)
-    items = [pin.product for pin in products['recommended']] + products['related'] + [pin.product for pin in products['kits']]
+    items = [link.product for link in lesson_products(lesson__subtopic__topic=topic)]
+    items += [pin.product for pin in products['recommended']] + products['related'] + [pin.product for pin in products['kits']]
     return {
         'topic': {'id': topic.pk, 'title': topic.title},
         'coaches': [{
@@ -270,5 +392,5 @@ def help_with(club, topic, user):
             'price': coach.price_per_hour,
             'rating': coach.rating if coach.review_count else None,
         } for coach in coaches_for(club, user)],
-        'products': ProductSerializer(items[:3], many=True).data,
+        'products': ProductSerializer(list(dict.fromkeys(items))[:3], many=True).data,
     }

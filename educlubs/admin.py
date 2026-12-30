@@ -1,11 +1,12 @@
 from django.contrib import admin
 from .models import Section, Level, Subject, Topic, Subtopic, Lesson, Assessment
-from edushop.models import ClubProduct
+from edushop.models import ClubProduct, LessonProduct
 
 from .club_models import (Choice, Club, ClubSubscription, DiscussionMessage, Note, PracticalProject, Question,
                           RoleModel)
 from .learning import is_real
 from .learning_models import QuizAttempt
+from .piece_models import LessonPiece
 
 @admin.register(Section)
 class SectionAdmin(admin.ModelAdmin):
@@ -40,8 +41,25 @@ class SubtopicAdmin(admin.ModelAdmin):
     search_fields = ('title', 'description')
     ordering = ('topic', 'order')
 
+class LessonPieceInline(admin.StackedInline):
+    model = LessonPiece
+    extra = 0
+    fields = [('kind', 'order'), 'title', 'text', 'lines', 'image', 'video_url']
+    verbose_name_plural = 'Pieces: look, try it, do it, read, watch'
+
+
+class LessonShopProductInline(admin.TabularInline):
+    model = LessonProduct
+    extra = 0
+    autocomplete_fields = ['product']
+    fields = ['product', 'note', 'instead', 'position']
+    verbose_name = 'Shop product'
+    verbose_name_plural = 'You will need (shop products this lesson uses)'
+
+
 @admin.register(Lesson)
 class LessonAdmin(admin.ModelAdmin):
+    inlines = [LessonPieceInline, LessonShopProductInline]
     list_display = ('title', 'subtopic', 'order', 'is_published')
     list_filter = ('is_published', 'subtopic__topic__subject')
     search_fields = ('title', 'content', 'objectives')

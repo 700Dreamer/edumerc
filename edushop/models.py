@@ -829,6 +829,23 @@ class ClubProduct(models.Model):
         return f'{self.product} in {self.club}'
 
 
+class LessonProduct(models.Model):
+    """Something from the shop that a lesson cannot do without. Extras belong in ClubProduct."""
+    lesson = models.ForeignKey('educlubs.Lesson', on_delete=models.CASCADE, related_name='shop_links')
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='lesson_links')
+    note = models.CharField(max_length=160, blank=True, help_text='What it is for, e.g. "To count the groups".')
+    instead = models.CharField(max_length=160, blank=True, help_text='What works just as well at home, e.g. "12 bottle tops".')
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'id']
+        verbose_name = 'Lesson product'
+        constraints = [models.UniqueConstraint(fields=['lesson', 'product'], name='lesson_product_once')]
+
+    def __str__(self):
+        return f'{self.product} in {self.lesson}'
+
+
 class Booklist(models.Model):
     """A school's list of what learners need (books, uniform, stationery) for a class and term."""
     TERM_CHOICES = (('1', 'Term 1'), ('2', 'Term 2'), ('3', 'Term 3'))

@@ -146,3 +146,10 @@ def test_a_large_club_opens_with_few_queries(auth_client, club, django_assert_ma
     with django_assert_max_num_queries(20):
         data = auth_client.get(f'{CLUBS}clubs/{club.pk}/').json()
     assert len(data['curriculum'][0]['lessons']) == 61
+
+
+def test_project_steps_arrive_as_a_list(auth_client, club):
+    join(auth_client.user, club)
+    PracticalProject.objects.filter(club=club).update(steps=['Fold it.', 'Cut it.'])
+    data = graphql(auth_client, 'query($id: ID!) { clubDetail(id: $id) { practical { steps } } }', id=club.pk)
+    assert data['data']['clubDetail']['practical']['steps'] == ['Fold it.', 'Cut it.']

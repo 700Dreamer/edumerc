@@ -157,15 +157,19 @@ def test_the_summary_says_what_is_next(api, topic):
 def test_practice_marks_what_was_asked_and_points_to_weak_topics(api, topic, subject):
     strong = add_lesson(topic, 'Halves', questions=2)
     weak = add_lesson(Topic.objects.create(title='Decimals', subject=subject, order=2), 'Tenths', questions=2)
+    assert api.get('practice/').json()['questions'] == []  # nothing is finished yet
+    api.answer(strong, right=2)
+    assert api.get('learning/').json()['practice_questions'] == 2
+    api.answer(weak, right=2)
     asked = api.get('practice/?size=20').json()['questions']
     assert len(asked) == 4 and 'is_correct' not in str(asked) and {q['topic'] for q in asked} == {'Fractions', 'Decimals'}
     answers = {str(q.pk): q.choices.get(is_correct=True).pk for q in Question.objects.filter(assessment__lesson=strong)}
     result = api.post('practice/', questions=[q['id'] for q in asked], answers=answers).json()
     assert (result['score'], result['total'], result['passed']) == (2, 4, False)
     assert [(t['title'], t['score']) for t in result['topics']] == [('Decimals', 0), ('Fractions', 2)]
-    # A practice test never completes a lesson
-    assert not QuizAttempt.objects.filter(lesson=weak).exists()
-    assert api.get('learning/').json()['done'] == 0
+    # A practice test never counts for or against a lesson
+    assert QuizAttempt.objects.filter(lesson=weak).count() == 1
+    assert api.get('learning/').json()['done'] == 2
 
 
 @pytest.mark.parametrize('data', [{}, {'answers': []}, {'answers': 'x'}])

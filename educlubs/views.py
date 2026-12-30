@@ -112,6 +112,8 @@ class ClubListAPIView(viewsets.ReadOnlyModelViewSet):
     """Paginated list of clubs and retrieve detail. Public – allow any."""
     permission_classes = [permissions.AllowAny]
     pagination_class = ClubPagination
+    filter_backends = [filters.SearchFilter]
+    search_fields = ['name', 'level__name', 'description']
 
     def get_queryset(self):
         if self.action == 'retrieve':
@@ -144,7 +146,27 @@ class ClubListAPIView(viewsets.ReadOnlyModelViewSet):
                 data[key] = [] if isinstance(data.get(key), list) else None
         return Response(data, status=status.HTTP_200_OK)
 
+    @action(detail=True, methods=['get', 'post'])
+    def preview(self, request, pk=None):
+        """
+        GET clubs/{id}/preview/: what visitors see before joining, with the first lesson.
+        POST {question: id, choice: id}: marks one of the free questions.
+        """
+        club = self.get_object()
+        if request.method == 'GET':
+            return Response(learning.preview(club))
+        result = learning.try_question(club, request.data.get('question'), request.data.get('choice'))
+        if result is None:
+            raise ValidationError({'detail': 'Join this club to answer its questions.'})
+        return Response(result)
+
     # ---- Learning, for members (see learning.py) ----
+
+    @action(detail=False, methods=['get'], permission_classes=[permissions.IsAuthenticated])
+    def mine(self, request):
+        """GET clubs/mine/: the clubs the learner has joined, last used first, with how far they are in each."""
+        return Response([{'club': ClubSerializer(club, context={'request': request}).data, **summary}
+                         for club, summary in learning.my_clubs(request.user)])
 
     def members_club(self):
         club = self.get_object()
@@ -153,8 +175,10 @@ class ClubListAPIView(viewsets.ReadOnlyModelViewSet):
         return club
 
     def members_lesson(self, club, lesson_id):
-        return get_object_or_404(learning.club_lessons(club).select_related('subtopic__topic').prefetch_related(
-            'assessments__questions__choices'), pk=lesson_id)
+        lesson = get_object_or_404(learning.club_lessons(club).select_related('subtopic__topic').prefetch_related(
+            'assessments__questions__choices', 'pieces'), pk=lesson_id)
+        learning.check_open(club, lesson, self.request.user)
+        return lesson
 
     @action(detail=True, methods=['get', 'post'], permission_classes=[permissions.IsAuthenticated])
     def learning(self, request, pk=None):
@@ -176,7 +200,17 @@ class ClubListAPIView(viewsets.ReadOnlyModelViewSet):
     def lesson(self, request, pk=None, lesson_id=None):
         """GET clubs/{id}/lessons/{lesson}/: the lesson and its questions, without the right answers."""
         club = self.members_club()
-        return Response(learning.open_lesson(self.members_lesson(club, lesson_id), request.user))
+        return Response(learning.open_lesson(self.members_lesson(club, lesson_id), request.user, request))
+
+    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated],
+            url_path=r'lessons/(?P<lesson_id>\d+)/try')
+    def try_it(self, request, pk=None, lesson_id=None):
+        """POST {piece, choice}: whether the answer to a question inside the lesson is right. Nothing is saved."""
+        result = learning.try_piece(self.members_lesson(self.members_club(), lesson_id), request.data.get('piece'),
+                                    request.data.get('choice'))
+        if result is None:
+            raise ValidationError({'detail': 'Choose one of the answers.'})
+        return Response(result)
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated],
             url_path=r'lessons/(?P<lesson_id>\d+)/quiz')
@@ -198,7 +232,7 @@ class ClubListAPIView(viewsets.ReadOnlyModelViewSet):
         if request.method == 'GET':
             size = request.query_params.get('size', '')
             size = int(size) if size.isdigit() and int(size) in learning.PRACTICE_SIZES else learning.PRACTICE_SIZES[0]
-            return Response({'questions': learning.practice_test(club, size)})
+            return Response({'questions': learning.practice_test(club, request.user, size)})
         ids = request.data.get('questions')
         if not isinstance(ids, list) or not all(isinstance(item, int) for item in ids):
             raise ValidationError({'questions': 'Send the list of question ids that were asked.'})

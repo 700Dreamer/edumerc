@@ -65,16 +65,34 @@ The core instructional content.
 
 ---
 
+## 👋 Before joining
+Open to everyone. Under `/api/v1/clubs/clubs/{id}/`:
+
+- **Preview:** `GET preview/`: lesson titles, the first published lesson in full, up to three questions, the start of the project
+- **Try a question:** `POST preview/` with `{"question": id, "choice": id}`; answers `{"correct": true}`, saves nothing
+
+To close the first lesson again, set `FREE_LESSON = False` in `educlubs/learning.py`.
+
+---
+
+## 📋 Finding clubs
+- **Clubs of a class:** `GET /api/v1/clubs/clubs/?subcategory_id={level_id}&type=subject`
+- **Search every class:** `GET /api/v1/clubs/clubs/?search=physics`
+- **My clubs:** `GET /api/v1/clubs/clubs/mine/` (sign-in needed): `[{club, done, total, next}]`, last used first
+
 ## 🎯 Learning
 For members of the club. The rules are in `educlubs/learning.py`. All under `/api/v1/clubs/clubs/{id}/`:
 
 - **Progress:** `GET learning/`: topics, lessons, what is next, topics needing help
 - **Mark as read:** `POST learning/` with `{"read": [lesson ids], "unread": [lesson ids]}` (lessons without a quiz)
-- **Open a lesson:** `GET lessons/{lesson_id}/`
+- **Open a lesson:** `GET lessons/{lesson_id}/`. Besides `video_url` and `content` it brings `pieces` (look, try it, do it,
+  read, watch, in order) and `things` (shop products the lesson uses). A lesson whose `state` is `locked` answers 403
+- **Try a question inside a lesson:** `POST lessons/{lesson_id}/try/` with `{"piece": id, "choice": id}`; nothing is saved
 - **Hand in a quiz:** `POST lessons/{lesson_id}/quiz/` with `{"answers": {"question id": choice_id}}`
-- **Practice test:** `GET practice/?size=10` (or 20), then `POST practice/` with `{"questions": [ids], "answers": {...}}`
+- **Practice test:** `GET practice/?size=10` (or 20), from finished lessons only, then `POST practice/` with `{"questions": [ids], "answers": {...}}`
 - **Help with a topic:** `GET topics/{topic_id}/help/`
 
+Lessons open in order: the next one opens when the one before it is done (`LESSONS_IN_ORDER` in `educlubs/learning.py`).
 Quizzes are marked on the server. Only staff see `is_correct` on choices.
 
 ---
