@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from .models import Profile
-from edushop.serializers import CartSerializer, WishlistSerializer, OrderSerializer
+from edushop.serializers import CartSerializer, WishlistSerializer
 
 User = get_user_model()
 
@@ -56,11 +56,12 @@ class UserSerializer(serializers.ModelSerializer):
     profile = ProfileSerializer(read_only=True)
     cart = CartSerializer(read_only=True)
     wishlist = WishlistSerializer(read_only=True)
-    orders = OrderSerializer(many=True, read_only=True)
+    # The orders themselves come from the shop's orders endpoint, page by page.
+    orders_count = serializers.IntegerField(source='orders.count', read_only=True)
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'role', 'is_coach', 'profile', 'cart', 'wishlist', 'orders']
+        fields = ['id', 'username', 'email', 'role', 'is_coach', 'profile', 'cart', 'wishlist', 'orders_count']
         read_only_fields = ['id', 'is_coach']
 
 class RegisterSerializer(serializers.ModelSerializer):

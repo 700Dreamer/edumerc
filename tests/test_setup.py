@@ -61,3 +61,14 @@ def test_profile_endpoint_returns_default_avatar(auth_client):
     response = auth_client.get('/api/v1/auth/profile/me/')
     assert response.status_code == 200
     assert 'api.dicebear.com' in response.json()['profile']['avatar']
+
+
+@pytest.mark.django_db
+def test_profile_counts_orders_without_loading_them(auth_client, django_assert_max_num_queries):
+    from edushop.models import Order
+    for _ in range(12):
+        Order.objects.create(user=auth_client.user, total_price=1000)
+    with django_assert_max_num_queries(12):
+        body = auth_client.get('/api/v1/auth/profile/me/').json()
+    assert body['orders_count'] == 12
+    assert 'orders' not in body
