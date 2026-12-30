@@ -1,4 +1,4 @@
-from rest_framework import viewsets, status, permissions, generics
+from rest_framework import mixins, viewsets, status, permissions, generics
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -22,6 +22,21 @@ from .serializers import (
 )
 
 User = get_user_model()
+
+
+class IsClassCoachOrReadOnly(permissions.BasePermission):
+    """Anyone can browse classes. Coaches add their own; only that coach or staff can change one."""
+
+    def has_permission(self, request, view):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        if view.action == 'create':
+            return request.user.is_authenticated and hasattr(request.user, 'coach_profile')
+        return request.user.is_authenticated
+
+    def has_object_permission(self, request, view, obj):
+        return request.method in permissions.SAFE_METHODS or request.user.is_staff or obj.coach.user_id == request.user.id
+
 
 class CoachViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Coach.objects.all()
@@ -73,7 +88,9 @@ class PromoteCoachView(generics.CreateAPIView):
     def perform_create(self, serializer):
         serializer.save()
 
-class SessionViewSet(viewsets.ModelViewSet):
+# A booking has a price and a place in the coach's calendar, so it is never edited or
+# deleted directly; its status changes through the actions below.
+class SessionViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     serializer_class = SessionSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -325,20 +342,16 @@ class VirtualClassViewSet(viewsets.ModelViewSet):
     queryset = VirtualClass.objects.all()
     serializer_class = VirtualClassSerializer
     
-    def get_permissions(self):
-        if self.action in ['create', 'update', 'destroy']:
-            # Ideally only teachers/admins
-            return [permissions.IsAuthenticated()]
-        return [permissions.AllowAny()]
+    permission_classes = [IsClassCoachOrReadOnly]
 
-    @action(detail=True, methods=['post'])
+    def perform_create(self, serializer):
+        serializer.save(coach=self.request.user.coach_profile)
+
+    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def enroll(self, request, pk=None):
         virtual_class = self.get_object()
         user = request.user
-        
-        if not user.is_authenticated:
-            return Response({"detail": "Authentication required."}, status=status.HTTP_401_UNAUTHORIZED)
-            
+
         if virtual_class.enrollments.filter(student=user).exists():
             return Response({"detail": "Already enrolled."}, status=status.HTTP_400_BAD_REQUEST)
             

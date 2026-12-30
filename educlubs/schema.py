@@ -273,9 +273,7 @@ class PostDiscussionMessage(graphene.Mutation):
     def mutate(self, info, club_id, comment):
         user = get_authenticated_user(info.context)
         if not user or user.is_anonymous:
-            # Replicate the REST fallback
-            UserClass = get_user_model()
-            user = UserClass.objects.filter(is_superuser=True).first() or UserClass.objects.first()
+            raise Exception("Please sign in to join the discussion.")
 
         try:
             club = Club.objects.get(pk=club_id)

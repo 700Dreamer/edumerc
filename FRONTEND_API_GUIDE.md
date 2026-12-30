@@ -18,7 +18,7 @@ We use JSON Web Tokens for security. All endpoints except Register and Login req
   "username": "johndoe",
   "email": "john@example.com",
   "password": "securepassword123",
-  "role": "STUDENT" // Options: STUDENT, TEACHER, PARENT
+  "role": "STUDENT" // Options: STUDENT, TEACHER, PARENT, SCHOOL
 }
 ```
 

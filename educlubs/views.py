@@ -232,16 +232,11 @@ class AIAssistView(APIView):
 class DiscussionMessageViewSet(viewsets.ModelViewSet):
     queryset = DiscussionMessage.objects.select_related('user').all()
     serializer_class = DiscussionMessageSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     http_method_names = ['get', 'post']
 
     def perform_create(self, serializer):
         user = self.request.user
-        if not user or user.is_anonymous:
-            from django.contrib.auth import get_user_model
-            User = get_user_model()
-            user = User.objects.filter(is_superuser=True).first() or User.objects.first()
-        
         club = serializer.validated_data.get('club')
         if club:
             from django.utils import timezone

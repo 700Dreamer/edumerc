@@ -13,6 +13,11 @@ def get_default_avatar_url(username):
     style = styles[h % len(styles)]
     return f"https://api.dicebear.com/10.x/{style}/png?seed={quote(username)}"
 
+def check_chosen_role(role, current=None):
+    if role != current and role not in User.PUBLIC_ROLES:
+        raise serializers.ValidationError('Choose student, teacher, parent or school.')
+    return role
+
 class ProfileSerializer(serializers.ModelSerializer):
     first_name = serializers.ReadOnlyField(source='user.first_name')
     last_name = serializers.ReadOnlyField(source='user.last_name')
@@ -26,6 +31,9 @@ class ProfileSerializer(serializers.ModelSerializer):
         fields = ['bio', 'avatar', 'preferences', 'created_at', 'updated_at', 'first_name', 'last_name', 'role', 'is_coach', 'wallet_balance',
                   'marketing_opt_in', 'marketing_opt_in_at']
         read_only_fields = ['created_at', 'updated_at', 'marketing_opt_in_at']
+
+    def validate_role(self, role):
+        return check_chosen_role(role, current=self.instance.user.role if self.instance else None)
 
     def get_avatar(self, obj):
         if obj.avatar:
@@ -71,6 +79,9 @@ class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['username', 'email', 'password', 'role', 'first_name', 'last_name', 'marketing_opt_in']
+
+    def validate_role(self, role):
+        return check_chosen_role(role)
 
     def create(self, validated_data):
         user = User.objects.create_user(

@@ -10,6 +10,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.permissions import IsStaffOrReadOnly
 from payments.services import settle_before_retry
 
 from . import cart as cart_rules
@@ -27,13 +28,6 @@ from .serializers import (
 
 # Orders in these states count as sold (for "popular" ordering)
 PAID_ORDER_STATUSES = Order.PAID_STATES
-
-
-class IsStaffOrReadOnly(permissions.BasePermission):
-    """Anyone can read the catalogue; only staff can change it."""
-
-    def has_permission(self, request, view):
-        return request.method in permissions.SAFE_METHODS or bool(request.user and request.user.is_staff)
 
 
 class OptionalPagination(PageNumberPagination):

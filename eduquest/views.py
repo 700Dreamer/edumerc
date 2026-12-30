@@ -1,4 +1,4 @@
-from rest_framework import viewsets, permissions, status
+from rest_framework import mixins, viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.conf import settings
@@ -15,7 +15,8 @@ class MaterialViewSet(viewsets.ReadOnlyModelViewSet):
     filterset_fields = ['material_type', 'session']
 
 
-class MaterialOrderViewSet(viewsets.ModelViewSet):
+# An order's price is agreed when staff approve it, so customers can't edit or delete one afterwards.
+class MaterialOrderViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = MaterialOrderSerializer
 

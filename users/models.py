@@ -9,8 +9,11 @@ class User(AbstractUser):
         ('STUDENT', 'Student'),
         ('TEACHER', 'Teacher'),
         ('PARENT', 'Parent'),
+        ('SCHOOL', 'School'),
         ('ADMIN', 'Admin'),
     )
+    # What people may choose for themselves; ADMIN is only given in the admin
+    PUBLIC_ROLES = ('STUDENT', 'TEACHER', 'PARENT', 'SCHOOL')
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='STUDENT')
     is_coach = models.BooleanField(default=False, help_text="Set to True when a teacher is promoted to a coach/tutor.")
