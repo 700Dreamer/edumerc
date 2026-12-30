@@ -43,7 +43,7 @@ Major syllabus units and their subdivisions.
 ## 📝 Lessons & Assessments
 The core instructional content.
 
-- **List Lessons:** `GET /api/v1/clubs/lessons/?subtopic={subtopic_id}`
+- **List Lessons:** `GET /api/v1/clubs/lessons/?subtopic={subtopic_id}` (sign-in needed; only for clubs you are a member of)
 - **Lesson Detail (Includes Content & Assessments):** `GET /api/v1/clubs/lessons/{id}/`
 - **Add Lesson:** `POST /api/v1/clubs/lessons/`
 
@@ -61,7 +61,21 @@ The core instructional content.
 }
 ```
 
-- **List Assessments:** `GET /api/v1/clubs/assessments/?lesson={lesson_id}`
+- **List Assessments:** `GET /api/v1/clubs/assessments/?lesson={lesson_id}` (sign-in needed; only for clubs you are a member of)
+
+---
+
+## 🎯 Learning
+For members of the club. The rules are in `educlubs/learning.py`. All under `/api/v1/clubs/clubs/{id}/`:
+
+- **Progress:** `GET learning/`: topics, lessons, what is next, topics needing help
+- **Mark as read:** `POST learning/` with `{"read": [lesson ids], "unread": [lesson ids]}` (lessons without a quiz)
+- **Open a lesson:** `GET lessons/{lesson_id}/`
+- **Hand in a quiz:** `POST lessons/{lesson_id}/quiz/` with `{"answers": {"question id": choice_id}}`
+- **Practice test:** `GET practice/?size=10` (or 20), then `POST practice/` with `{"questions": [ids], "answers": {...}}`
+- **Help with a topic:** `GET topics/{topic_id}/help/`
+
+Quizzes are marked on the server. Only staff see `is_correct` on choices.
 
 ---
 

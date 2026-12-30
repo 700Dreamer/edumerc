@@ -2,7 +2,9 @@ import graphene
 from graphene_django import DjangoObjectType
 from graphene.types.generic import GenericScalar
 from django.contrib.auth import get_user_model
-from .models import Section, Level, Subject, Topic, Subtopic, Lesson, Assessment, Question, Choice
+from .access import is_member
+from .learning import curriculum
+from .models import Section, Level, Subject
 from .club_models import Club, Note, RoleModel, PracticalProject, DiscussionMessage
 
 User = get_user_model()
@@ -37,7 +39,7 @@ class UserType(DjangoObjectType):
 
     class Meta:
         model = User
-        fields = ("id", "username", "email", "role")
+        fields = ("id", "username", "role")
 
     def resolve_avatar(self, info):
         if hasattr(self, 'profile') and self.profile.avatar:
@@ -51,80 +53,40 @@ class UserType(DjangoObjectType):
 class SectionType(DjangoObjectType):
     class Meta:
         model = Section
-        fields = "__all__"
+        fields = ("id", "name", "description")
 
 class LevelType(DjangoObjectType):
     class Meta:
         model = Level
-        fields = "__all__"
+        fields = ("id", "name", "section", "order")
 
 class SubjectType(DjangoObjectType):
     class Meta:
         model = Subject
-        fields = "__all__"
-
-class TopicType(DjangoObjectType):
-    class Meta:
-        model = Topic
-        fields = "__all__"
-
-class SubtopicType(DjangoObjectType):
-    class Meta:
-        model = Subtopic
-        fields = "__all__"
-
-class LessonType(DjangoObjectType):
-    class Meta:
-        model = Lesson
-        fields = "__all__"
-
-class AssessmentType(DjangoObjectType):
-    class Meta:
-        model = Assessment
-        fields = "__all__"
-
-class QuestionType(DjangoObjectType):
-    class Meta:
-        model = Question
-        fields = "__all__"
-
-class ChoiceType(DjangoObjectType):
-    class Meta:
-        model = Choice
-        fields = "__all__"
+        fields = ("id", "name", "level", "description", "order")
 
 class NoteType(DjangoObjectType):
     class Meta:
         model = Note
-        fields = "__all__"
+        fields = ("id", "header", "content", "created_at")
 
 class RoleModelType(DjangoObjectType):
     class Meta:
         model = RoleModel
-        fields = "__all__"
+        fields = ("id", "name", "contribution", "image")
 
 class PracticalProjectType(DjangoObjectType):
     class Meta:
         model = PracticalProject
-        fields = "__all__"
+        fields = ("id", "title", "description", "steps", "guide_url")
 
 class DiscussionMessageType(DjangoObjectType):
     class Meta:
         model = DiscussionMessage
-        fields = "__all__"
+        fields = ("id", "user", "comment", "time")
 
 def check_club_subscribed(club, info):
-    user = get_authenticated_user(info.context)
-    if not user or user.is_anonymous:
-        return False
-    from django.utils import timezone
-    from django.db.models import Q
-    return user.is_superuser or club.subscriptions.filter(
-        user=user,
-        status='active'
-    ).filter(
-        Q(expires_at__gt=timezone.now()) | Q(expires_at__isnull=True)
-    ).exists()
+    return is_member(club, get_authenticated_user(info.context))
 
 def club_membership(club, info):
     from .serializers import membership_info
@@ -164,69 +126,23 @@ class ClubType(DjangoObjectType):
     def resolve_subscription_duration_days(self, info):
         return self.subscription_duration_days
 
+    # What members pay for. Anyone else gets the topic titles and nothing more.
     def resolve_curriculum(self, info):
-        subject = self.subject
-        if not subject:
-            subject = self.level.subjects.filter(name__icontains=self.name).first()
-        if not subject:
-            subject = self.level.subjects.first()
-        if not subject:
-            return []
-        
-        data = []
-        for topic in subject.topics.all().order_by('order'):
-            lessons_data = []
-            for subtopic in topic.subtopics.all().order_by('order'):
-                for lesson in subtopic.lessons.all().order_by('order'):
-                    assessments_data = []
-                    for assessment in lesson.assessments.all():
-                        questions_data = []
-                        for question in assessment.questions.all().order_by('order'):
-                            choices_data = []
-                            for choice in question.choices.all():
-                                choices_data.append({
-                                    'id': choice.id,
-                                    'text': choice.text,
-                                    'is_correct': choice.is_correct
-                                })
-                            questions_data.append({
-                                'id': question.id,
-                                'text': question.text,
-                                'choices': choices_data
-                            })
-                        assessments_data.append({
-                                'id': assessment.id,
-                                'title': assessment.title,
-                                'description': assessment.description,
-                                'questions': questions_data
-                        })
-                    
-                    lessons_data.append({
-                        'title': lesson.title,
-                        'type': 'Interactive Quiz' if lesson.assessments.exists() else ('Video Lesson' if lesson.video_url else 'Reading Material'),
-                        'duration': f"{lesson.duration_minutes}m" if lesson.duration_minutes else "15m",
-                        'content': lesson.content,
-                        'video_url': lesson.video_url,
-                        'assessments': assessments_data
-                    })
-            data.append({
-                'title': topic.title,
-                'lessons': lessons_data
-            })
-        return data
+        return curriculum(self, get_authenticated_user(info.context))
 
     def resolve_role_models(self, info):
-        return self.role_models.all()
+        return self.role_models.all() if check_club_subscribed(self, info) else []
 
     def resolve_discussion(self, info):
-        return self.discussion.all().order_by("-time")
+        if not check_club_subscribed(self, info):
+            return []
+        return self.discussion.select_related('user__profile').order_by("-time")
 
     def resolve_notes(self, info):
-        return self.notes.all()
+        return self.notes.all() if check_club_subscribed(self, info) else []
 
     def resolve_practical(self, info):
-        return getattr(self, 'practical', None)
-
+        return getattr(self, 'practical', None) if check_club_subscribed(self, info) else None
 
 
 class Query(graphene.ObjectType):
@@ -251,13 +167,7 @@ class Query(graphene.ObjectType):
 
     def resolve_club_detail(self, info, id, type=None):
         try:
-            club = Club.objects.prefetch_related(
-                'notes',
-                'role_models',
-                'practical',
-                'discussion',
-                'level__subjects__topics__subtopics__lessons__assessments'
-            ).select_related('level').get(pk=id)
+            club = Club.objects.select_related('level', 'subject').get(pk=id)
         except Club.DoesNotExist:
             return None
         return club
@@ -280,17 +190,7 @@ class PostDiscussionMessage(graphene.Mutation):
         except Club.DoesNotExist:
             raise Exception("Club not found")
 
-        # Check subscription
-        from django.utils import timezone
-        from django.db.models import Q
-        is_sub = user.is_superuser or club.subscriptions.filter(
-            user=user,
-            status='active'
-        ).filter(
-            Q(expires_at__gt=timezone.now()) | Q(expires_at__isnull=True)
-        ).exists()
-        
-        if not is_sub:
+        if not is_member(club, user):
             raise Exception("You must pay and join this club to participate in the discussions.")
 
         msg = DiscussionMessage.objects.create(

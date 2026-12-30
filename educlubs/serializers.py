@@ -43,6 +43,13 @@ class ChoiceSerializer(serializers.ModelSerializer):
         model = Choice
         fields = ['id', 'text', 'is_correct']
 
+    # Quizzes are marked on the server; only staff see the right answers here
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not getattr(getattr(self.context.get('request'), 'user', None), 'is_staff', False):
+            data.pop('is_correct')
+        return data
+
 class QuestionSerializer(serializers.ModelSerializer):
     choices = ChoiceSerializer(many=True, read_only=True)
 
@@ -70,11 +77,16 @@ class LessonDetailSerializer(serializers.ModelSerializer):
         ]
 
 class SubtopicDetailSerializer(serializers.ModelSerializer):
-    lessons = LessonSerializer(many=True, read_only=True)
+    lessons = serializers.SerializerMethodField()
 
     class Meta:
         model = Subtopic
         fields = ['id', 'title', 'topic', 'description', 'order', 'lessons']
+
+    def get_lessons(self, obj):
+        user = getattr(self.context.get('request'), 'user', None)
+        lessons = only_open(obj.lessons.all(), user, 'subtopic__topic__subject')
+        return LessonSerializer(lessons, many=True, context=self.context).data
 
 class TopicDetailSerializer(serializers.ModelSerializer):
     subtopics = SubtopicSerializer(many=True, read_only=True)
@@ -94,7 +106,8 @@ class SubjectDetailSerializer(serializers.ModelSerializer):
 # Club‑related serializers
 # ---------------------------------------------------------------------------
 
-from .club_models import Club, Note, RoleModel, PracticalProject, DiscussionMessage, ClubSubscription
+from .access import is_member, only_open
+from .club_models import Club, Note, RoleModel, PracticalProject, DiscussionMessage
 
 
 def membership_info(club, request=None, user=None):
@@ -124,17 +137,7 @@ class ClubSerializer(serializers.ModelSerializer):
         return membership_info(obj, self.context.get('request'))
 
     def get_is_subscribed(self, obj):
-        request = self.context.get('request')
-        if not request or not request.user or request.user.is_anonymous:
-            return False
-        from django.utils import timezone
-        from django.db.models import Q
-        return request.user.is_superuser or obj.subscriptions.filter(
-            user=request.user,
-            status='active'
-        ).filter(
-            Q(expires_at__gt=timezone.now()) | Q(expires_at__isnull=True)
-        ).exists()
+        return is_member(obj, getattr(self.context.get('request'), 'user', None))
 
 class NoteSerializer(serializers.ModelSerializer):
     class Meta:
@@ -209,70 +212,12 @@ class ClubDetailSerializer(serializers.ModelSerializer):
         return membership_info(obj, self.context.get('request'))
 
     def get_is_subscribed(self, obj):
-        request = self.context.get('request')
-        if not request or not request.user or request.user.is_anonymous:
-            return False
-        from django.utils import timezone
-        from django.db.models import Q
-        return request.user.is_superuser or obj.subscriptions.filter(
-            user=request.user,
-            status='active'
-        ).filter(
-            Q(expires_at__gt=timezone.now()) | Q(expires_at__isnull=True)
-        ).exists()
+        return is_member(obj, getattr(self.context.get('request'), 'user', None))
 
 
     def get_curriculum(self, obj):
-        subject = obj.subject
-        if not subject:
-            subject = obj.level.subjects.filter(name__icontains=obj.name).first()
-        if not subject:
-            # Fallback to first subject if name doesn't match
-            subject = obj.level.subjects.first()
-        if not subject:
-            return []
-
-        data = []
-        for topic in subject.topics.all().order_by('order'):
-            lessons_data = []
-            for subtopic in topic.subtopics.all().order_by('order'):
-                for lesson in subtopic.lessons.all().order_by('order'):
-                    # Retrieve assessments for this lesson
-                    assessments_data = []
-                    for assessment in lesson.assessments.all():
-                        questions_data = []
-                        for question in assessment.questions.all().order_by('order'):
-                            choices_data = []
-                            for choice in question.choices.all():
-                                choices_data.append({
-                                    'id': choice.id,
-                                    'text': choice.text,
-                                    'is_correct': choice.is_correct
-                                })
-                            questions_data.append({
-                                'id': question.id,
-                                'text': question.text,
-                                'choices': choices_data
-                              })
-                        assessments_data.append({
-                            'id': assessment.id,
-                            'title': assessment.title,
-                            'description': assessment.description,
-                            'questions': questions_data
-                        })
-                    
-                    lessons_data.append({
-                        'title': lesson.title,
-                        'type': 'Interactive Quiz' if lesson.assessments.exists() else ('Video Lesson' if lesson.video_url else 'Reading Material'),
-                        'duration': f"{lesson.duration_minutes}m" if lesson.duration_minutes else "15m",
-                        'content': lesson.content,
-                        'assessments': assessments_data
-                    })
-            data.append({
-                'title': topic.title,
-                'lessons': lessons_data
-            })
-        return data
+        from .learning import curriculum
+        return curriculum(obj, getattr(self.context.get('request'), 'user', None))
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
@@ -282,7 +227,5 @@ class ClubDetailSerializer(serializers.ModelSerializer):
             ret['roleModels'] = []
             ret['practical'] = None
             ret['discussion'] = []
-            if 'curriculum' in ret and isinstance(ret['curriculum'], list):
-                ret['curriculum'] = [{'title': topic.get('title'), 'lessons': []} for topic in ret['curriculum']]
         return ret
 

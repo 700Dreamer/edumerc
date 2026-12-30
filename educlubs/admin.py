@@ -2,7 +2,10 @@ from django.contrib import admin
 from .models import Section, Level, Subject, Topic, Subtopic, Lesson, Assessment
 from edushop.models import ClubProduct
 
-from .club_models import Club, Note, RoleModel, PracticalProject, DiscussionMessage, ClubSubscription
+from .club_models import (Choice, Club, ClubSubscription, DiscussionMessage, Note, PracticalProject, Question,
+                          RoleModel)
+from .learning import is_real
+from .learning_models import QuizAttempt
 
 @admin.register(Section)
 class SectionAdmin(admin.ModelAdmin):
@@ -44,9 +47,50 @@ class LessonAdmin(admin.ModelAdmin):
     search_fields = ('title', 'content', 'objectives')
     ordering = ('subtopic', 'order')
 
+class ChoiceInline(admin.TabularInline):
+    model = Choice
+    extra = 0
+    min_num = 2
+
+
+@admin.register(Question)
+class QuestionAdmin(admin.ModelAdmin):
+    """Write the answers here and tick the right one."""
+    inlines = [ChoiceInline]
+    list_display = ('text', 'assessment', 'checks_understanding')
+    list_filter = ('assessment__lesson__subtopic__topic__subject__level',)
+    search_fields = ('text', 'assessment__title')
+    autocomplete_fields = ['assessment']
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related('assessment').prefetch_related('choices')
+
+    @admin.display(boolean=True, description='Real question')
+    def checks_understanding(self, question):
+        return is_real(question)
+
+
+class QuestionInline(admin.TabularInline):
+    model = Question
+    extra = 1
+    fields = ('text', 'order')
+    show_change_link = True
+
+
 @admin.register(Assessment)
 class AssessmentAdmin(admin.ModelAdmin):
-    list_display = ('title', 'lesson', 'order')
+    inlines = [QuestionInline]
+    autocomplete_fields = ['lesson']
+    list_display = ('title', 'lesson', 'real_questions', 'order')
+    list_select_related = ('lesson',)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related('questions__choices')
+
+    @admin.display(description='Real questions')
+    def real_questions(self, assessment):
+        return sum(is_real(question) for question in assessment.questions.all())
+
     list_filter = ('lesson__subtopic__topic__subject',)
     search_fields = ('title', 'description')
     ordering = ('lesson', 'order')
@@ -97,3 +141,18 @@ class ClubSubscriptionAdmin(admin.ModelAdmin):
     list_filter = ("status", "club")
     search_fields = ("user__username", "club__name")
     ordering = ("-created_at",)
+
+
+@admin.register(QuizAttempt)
+class QuizAttemptAdmin(admin.ModelAdmin):
+    """What learners scored. Read only: attempts are made by the site."""
+    list_display = ('user', 'club', 'lesson', 'score', 'total', 'passed', 'created_at')
+    list_filter = ('passed', 'club')
+    search_fields = ('user__username', 'user__email', 'lesson__title')
+    list_select_related = ('user', 'club', 'lesson')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
